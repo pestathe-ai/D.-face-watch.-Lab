@@ -16,10 +16,10 @@ S, C = 466, 233
 
 # layer -> pivot point in screen coordinates (None = static layer)
 LAYERS = {
-    'bg': None, 'disc': (C, C - 70 + 8), 'glass': None,
+    'bg': None, 'disc': (C, C - 68 + 8), 'glass': None,
     'hour': (C, C), 'minute': (C, C), 'second': (C, C),
     'hour_sh': (C, C), 'minute_sh': (C, C), 'second_sh': (C, C),
-    'date_h': (C, C), 'batt_h': (C - 92, C), 'dow_h': (C + 92, C), 'steps_h': (C, C + 84),
+    'date_h': (C, C), 'batt_h': (C - 90, C), 'dow_h': (C + 90, C), 'steps_h': (C, C + 82),
 }
 
 
@@ -42,9 +42,6 @@ async def main():
             raw = TMP / f'{name}.png'
             await render(page, {'layer': name}, raw)
             im = Image.open(raw).convert('RGBA')
-            if name == 'bg':
-                # the page background is black; keep the round face opaque and the moon window see-through
-                pass
             if pivot is None:
                 im.save(OUT / f'{name}.png', optimize=True)
                 layout[name] = {'x': 0, 'y': 0, 'w': S, 'h': S}
@@ -61,10 +58,11 @@ async def main():
             w, h = r - l, btm - t
             layout[name] = {'x': l, 'y': t, 'w': w, 'h': h,
                             'pivotX': round((px - l) / w, 4), 'pivotY': round((py - t) / h, 4)}
-        await render(page, {}, TMP / 'preview_full.png')
         await b.close()
-    Image.open(TMP / 'preview_full.png').convert('RGBA').resize((S, S)).save(OUT / 'preview.png', optimize=True)
     (ROOT / 'tool' / 'layout.json').write_text(json.dumps(layout, indent=1))
+    # anteprima per il selettore dei quadranti: livelli ricomposti come sull'orologio
+    import subprocess, sys
+    subprocess.run([sys.executable, str(ROOT / 'tool' / 'simulate.py'), str(OUT / 'preview.png')], check=True)
     print(json.dumps(layout, indent=1))
 
 
