@@ -5,7 +5,7 @@
   <Metadata key="PREVIEW_TIME" value="10:09:36"/>
   <Scene backgroundColor="#ff000000">
     <!-- disco della fase lunare: gira dietro l'apertura (0 = luna nuova, 14 = luna piena) -->
-    <PartImage x="160" y="101" width="146" height="144" pivotX="0.5" pivotY="0.5" name="fase_lunare">
+    <PartImage x="159" y="99" width="148" height="148" pivotX="0.5" pivotY="0.5" name="fase_lunare">
       <Transform target="angle" value="([MOON_PHASE_POSITION] / 28 - 0.5) * 360"/>
       <Variant mode="AMBIENT" target="alpha" value="0"/>
       <Image resource="disc"/>
@@ -15,17 +15,17 @@
       <Variant mode="AMBIENT" target="alpha" value="55"/>
       <Image resource="bg"/>
     </PartImage>
-    <PartImage x="143" y="180" width="12" height="69" pivotX="0.5" pivotY="0.7681" name="batteria">
+    <PartImage x="135" y="172" width="16" height="72" pivotX="0.5" pivotY="0.8472" name="batteria">
       <Transform target="angle" value="318 - [BATTERY_PERCENT] * 0.96"/>
       <Variant mode="AMBIENT" target="alpha" value="0"/>
       <Image resource="batt_h"/>
     </PartImage>
-    <PartImage x="311" y="180" width="12" height="69" pivotX="0.5" pivotY="0.7681" name="giorno_settimana">
+    <PartImage x="315" y="172" width="16" height="72" pivotX="0.5" pivotY="0.8472" name="giorno_settimana">
       <Transform target="angle" value="42 + (([DAY_OF_WEEK] + 5) % 7) * 16"/>
       <Variant mode="AMBIENT" target="alpha" value="0"/>
       <Image resource="dow_h"/>
     </PartImage>
-    <PartImage x="227" y="270" width="12" height="62" pivotX="0.5" pivotY="0.7258" name="passi">
+    <PartImage x="225" y="270" width="16" height="62" pivotX="0.5" pivotY="0.7258" name="passi">
       <Transform target="angle" value="([STEP_COUNT] % 10000) * 0.036"/>
       <Variant mode="AMBIENT" target="alpha" value="0"/>
       <Image resource="steps_h"/>
@@ -37,20 +37,20 @@
     </PartImage>
     <!-- ombre delle lancette (spostate verso il basso a destra) -->
     <AnalogClock x="3" y="5" width="466" height="466" pivotX="0.5" pivotY="0.5">
-      <HourHand resource="hour_sh" x="219" y="124" width="28" height="130" pivotX="0.5" pivotY="0.8385">
+      <HourHand resource="hour_sh" x="220" y="124" width="26" height="130" pivotX="0.5" pivotY="0.8385">
         <Variant mode="AMBIENT" target="alpha" value="0"/>
       </HourHand>
-      <MinuteHand resource="minute_sh" x="220" y="79" width="30" height="176" pivotX="0.5" pivotY="0.892">
+      <MinuteHand resource="minute_sh" x="221" y="79" width="28" height="176" pivotX="0.5" pivotY="0.892">
         <Variant mode="AMBIENT" target="alpha" value="0"/>
       </MinuteHand>
-      <SecondHand resource="second_sh" x="219" y="63" width="34" height="230" pivotX="0.5" pivotY="0.7652">
+      <SecondHand resource="second_sh" x="219" y="63" width="34" height="229" pivotX="0.5" pivotY="0.7686">
         <Variant mode="AMBIENT" target="alpha" value="0"/><Sweep frequency="15"/>
       </SecondHand>
     </AnalogClock>
     <AnalogClock x="0" y="0" width="466" height="466" pivotX="0.5" pivotY="0.5">
-      <HourHand resource="hour" x="226" y="127" width="14" height="124" pivotX="0.5" pivotY="0.8548"/>
-      <MinuteHand resource="minute" x="225" y="77" width="16" height="174" pivotX="0.5" pivotY="0.8966"/>
-      <SecondHand resource="second" x="222" y="61" width="22" height="222" pivotX="0.5" pivotY="0.7748">
+      <HourHand resource="hour" x="224" y="125" width="18" height="128" pivotX="0.5" pivotY="0.8438"/>
+      <MinuteHand resource="minute" x="223" y="73" width="20" height="181" pivotX="0.5" pivotY="0.884"/>
+      <SecondHand resource="second" x="220" y="60" width="26" height="225" pivotX="0.5" pivotY="0.7689">
         <Variant mode="AMBIENT" target="alpha" value="0"/><Sweep frequency="15"/>
       </SecondHand>
     </AnalogClock>

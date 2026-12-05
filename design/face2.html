@@ -9,6 +9,11 @@ const P = Object.assign({ layer: 'bg' }, JSON.parse(decodeURIComponent(location.
 const cv = document.getElementById('c'), DPR = window.devicePixelRatio || 1;
 cv.width = cv.height = 466 * DPR; cv.style.width = cv.style.height = '466px';
 const x = cv.getContext('2d'); x.scale(DPR, DPR); x.imageSmoothingQuality = 'high';
+// le ombre del canvas non seguono la scala: le adeguo alla risoluzione
+for (const prop of ['shadowBlur', 'shadowOffsetX', 'shadowOffsetY']) {
+  const d = Object.getOwnPropertyDescriptor(CanvasRenderingContext2D.prototype, prop);
+  Object.defineProperty(x, prop, { set(v) { d.set.call(x, v * DPR); }, get() { return d.get.call(x) / DPR; } });
+}
 const S = 466, C = S / 2, rad = d => d * Math.PI / 180;
 const NAVY = '#16326b', NAVY_D = '#0a1d45', NAVY_L = '#2f5bb0', RED = '#b8323a';
 const FONT = 'Inter, Roboto, sans-serif';
@@ -16,7 +21,7 @@ const FONT = 'Inter, Roboto, sans-serif';
 // geometria
 const CASE_R = 232, NAVY_O = 211, NAVY_I = 180, DIAL_R = 179;
 const MOON = { cx: C, cy: C - 68, W: 58 };
-const FAN = { dx: 84, r: 52 };
+const FAN = { dx: 90, r: 60 };
 const STEPS = { cx: C, cy: C + 82, r: 48 };
 const HOUR = { len: 106, w: 10 }, MIN = { len: 156, w: 8 }, SEC = { len: 172 };
 
@@ -78,7 +83,7 @@ function navyBezel() {
   const gl = x.createLinearGradient(C - 210, C - 210, C + 210, C + 210);
   gl.addColorStop(0, 'rgba(255,255,255,.26)'); gl.addColorStop(.35, 'rgba(255,255,255,.02)'); gl.addColorStop(.7, 'rgba(0,0,0,.05)'); gl.addColorStop(1, 'rgba(0,0,0,.38)');
   disc(C, C, NAVY_O, gl);
-  x.save(); x.beginPath(); x.arc(C, C, NAVY_O - 3, rad(195), rad(262)); x.lineWidth = 3.5; x.strokeStyle = 'rgba(255,255,255,.4)'; x.filter = 'blur(1.6px)'; x.stroke(); x.restore();
+  x.save(); x.beginPath(); x.arc(C, C, NAVY_O - 3, rad(195), rad(262)); x.lineWidth = 3.5; x.strokeStyle = 'rgba(255,255,255,.4)'; x.filter = `blur(${1.6 * DPR}px)`; x.stroke(); x.restore();
   // scala della data 1-31
   const mid = (NAVY_O + NAVY_I) / 2 + 1;
   x.save(); x.translate(C, C); x.textAlign = 'center'; x.textBaseline = 'middle';
@@ -201,37 +206,30 @@ function stepsCounter() {
 }
 
 function fanScale(px, labels, a0, a1, ticks, redFrom) {
-  const r = FAN.r, R = r + 23, lo = Math.min(a0, a1) - 11, hi = Math.max(a0, a1) + 11;
+  const r = FAN.r;
   x.save(); x.translate(px, C);
-  const plate = () => { x.beginPath(); x.moveTo(0, 0); x.arc(0, 0, R, rad(lo - 90), rad(hi - 90)); x.closePath(); x.moveTo(13, 0); x.arc(0, 0, 13, 0, 2 * Math.PI); };
-  // piastra applicata con cornice d'acciaio
-  sh(7, 2, 4, .45); plate(); x.fillStyle = steel(0, 0, -130); x.fill('nonzero'); nosh();
-  x.save(); x.beginPath(); x.moveTo(0, 0); x.arc(0, 0, R - 3.5, rad(lo - 90 + 2.6), rad(hi - 90 - 2.6)); x.closePath(); x.arc(0, 0, 10, 0, 2 * Math.PI);
-  x.clip('nonzero');
-  x.beginPath(); x.rect(-R, -R, 2 * R, 2 * R); sunrayNavy(0, 0, R);
-  grooves(0, 0, 14, r - 10);
-  const tg = x.createLinearGradient(0, -R, 0, R); tg.addColorStop(0, 'rgba(0,0,0,.35)'); tg.addColorStop(.3, 'rgba(0,0,0,0)');
-  x.fillStyle = tg; x.fillRect(-R, -R, 2 * R, 2 * R);
-  x.restore();
-  plate(); x.lineWidth = .7; x.strokeStyle = 'rgba(255,255,255,.9)'; x.stroke();
-  // scala
-  x.beginPath(); x.arc(0, 0, r, rad(Math.min(a0, a1) - 90), rad(Math.max(a0, a1) - 90)); x.lineWidth = 1.2; x.strokeStyle = 'rgba(255,255,255,.9)'; x.stroke();
-  if (redFrom != null) { x.beginPath(); x.arc(0, 0, r - 4, rad(Math.min(a0, redFrom) - 90), rad(Math.max(a0, redFrom) - 90)); x.lineWidth = 3.5; x.strokeStyle = '#ff4d5a'; x.stroke(); }
+  x.beginPath(); x.arc(0, 0, r, rad(Math.min(a0, a1) - 90), rad(Math.max(a0, a1) - 90)); x.lineWidth = 1.8; x.strokeStyle = NAVY_D; x.stroke();
+  if (redFrom != null) { x.beginPath(); x.arc(0, 0, r - 4.5, rad(Math.min(a0, redFrom) - 90), rad(Math.max(a0, redFrom) - 90)); x.lineWidth = 3.5; x.strokeStyle = RED; x.stroke(); }
   x.textAlign = 'center'; x.textBaseline = 'middle';
   for (let i = 0; i <= ticks; i++) {
-    const a = a0 + (a1 - a0) * i / ticks, major = labels[i] != null;
-    x.save(); x.rotate(rad(a)); x.fillStyle = '#fff';
-    x.fillRect(major ? -1 : -.6, -r - 1, major ? 2 : 1.2, major ? 8 : 5); x.restore();
-    if (major) embossText(labels[i].t, Math.sin(rad(a)) * (r + 11), -Math.cos(rad(a)) * (r + 11), labels[i].s || 11, labels[i].c);
+    const a = a0 + (a1 - a0) * i / ticks;
+    x.save(); x.rotate(rad(a)); x.fillStyle = NAVY_D;
+    const major = labels[i] != null;
+    x.fillRect(major ? -1.1 : -.7, -r + 1, major ? 2.2 : 1.4, major ? 9 : 5); x.restore();
+    if (major) {
+      x.fillStyle = labels[i].c || NAVY_D; x.font = `800 ${labels[i].s || 12.5}px ${FONT}`;
+      x.fillText(labels[i].t, Math.sin(rad(a)) * (r + 12), -Math.cos(rad(a)) * (r + 12));
+    }
   }
+  dome(0, 0, 5.5);
   x.restore();
 }
 function battFan() {
-  const L = {}; L[0] = { t: '0' }; L[5] = { t: '50' }; L[10] = { t: '100', s: 10 };
+  const L = {}; L[0] = { t: '0' }; L[5] = { t: '50' }; L[10] = { t: '100' };
   fanScale(C - FAN.dx, L, 318, 222, 10, 318 - 19.2);
 }
 function dayFan() {
-  const L = {}; ['L', 'M', 'M', 'G', 'V', 'S', 'D'].forEach((d, i) => L[i] = { t: d, s: 12, c: i >= 5 ? '#ff6b75' : null });
+  const L = {}; ['L', 'M', 'M', 'G', 'V', 'S', 'D'].forEach((d, i) => L[i] = { t: d, s: 13.5, c: i >= 5 ? RED : NAVY_D });
   fanScale(C + FAN.dx, L, 42, 138, 6, null);
 }
 
@@ -273,7 +271,7 @@ function moonDisc() {
   for (let i = 0; i < 1400; i++) {
     const a = rn() * 2 * Math.PI, r = Math.sqrt(rn()) * R, px = dcx + r * Math.cos(a), py = dcy + r * Math.sin(a);
     const v = rn(); x.fillStyle = v > .85 ? `rgba(255,255,255,${.5 + rn() * .5})` : v > .5 ? `rgba(160,195,255,${.25 + rn() * .35})` : `rgba(255,225,160,${.15 + rn() * .3})`;
-    x.fillRect(px, py, .6 + rn() * .5, .6 + rn() * .5);
+    x.beginPath(); x.arc(px, py, .3 + rn() * .3, 0, 2 * Math.PI); x.fill();
   }
   for (let i = 0; i < 16; i++) {
     const a = rn() * 2 * Math.PI, r = 10 + rn() * 58, px = dcx + r * Math.cos(a), py = dcy + r * Math.sin(a), s = 1.6 + rn() * 2.4;
@@ -286,8 +284,9 @@ function moonDisc() {
     // crateri in rilievo
     [[-6, -5, 4], [6, 3, 3.2], [-3, 8, 2.4], [8, -7, 2], [1, -1, 1.6], [-9, 3, 1.4]].forEach(([a2, b, r2]) => {
       const kx = mx + a2, ky = my + b;
-      disc(kx, ky, r2, 'rgba(120,80,20,.32)');
-      x.beginPath(); x.arc(kx, ky, r2, rad(20), rad(200)); x.lineWidth = .8; x.strokeStyle = 'rgba(255,245,210,.55)'; x.stroke();
+      const cg = x.createRadialGradient(kx - r2 * .3, ky - r2 * .3, 0, kx, ky, r2);
+      cg.addColorStop(0, 'rgba(110,72,18,.42)'); cg.addColorStop(.65, 'rgba(120,80,20,.18)'); cg.addColorStop(.85, 'rgba(255,240,200,.28)'); cg.addColorStop(1, 'rgba(255,240,200,0)');
+      disc(kx, ky, r2, cg);
     });
     x.beginPath(); x.arc(mx, my, mr - .4, 0, 2 * Math.PI); x.lineWidth = .8; x.strokeStyle = 'rgba(110,75,15,.6)'; x.stroke();
     const spec = x.createRadialGradient(mx - 7, my - 8, 0, mx - 7, my - 8, 8); spec.addColorStop(0, 'rgba(255,255,255,.75)'); spec.addColorStop(1, 'rgba(255,255,255,0)');
@@ -330,12 +329,13 @@ function secondsPlain() {
 }
 function smallHand(px, py, r, fill, tail) {
   x.save(); x.translate(px, py);
+  const steelHand = fill !== NAVY;
   x.shadowColor = 'rgba(0,8,30,.65)'; x.shadowBlur = 3;
   x.beginPath(); x.moveTo(-2.6, tail); x.lineTo(-1.1, -r + 5); x.lineTo(0, -r); x.lineTo(1.1, -r + 5); x.lineTo(2.6, tail); x.closePath();
-  x.fillStyle = steelLin(-2.6, 0, 2.6, 0); x.fill();
-  x.beginPath(); x.arc(0, tail + 2, 3.6, 0, 2 * Math.PI); x.fill();
+  x.fillStyle = steelHand ? steelLin(-2.6, 0, 2.6, 0) : NAVY; x.fill();
+  if (steelHand) { x.beginPath(); x.arc(0, tail + 2, 3.6, 0, 2 * Math.PI); x.fill(); }
   nosh();
-  x.fillStyle = 'rgba(255,255,255,.9)'; x.fillRect(-.35, -r + 6, .7, r - 6);
+  if (steelHand) { x.fillStyle = 'rgba(255,255,255,.9)'; x.fillRect(-.35, -r + 6, .7, r - 6); }
   dome(0, 0, 5.5);
   x.restore();
 }
@@ -349,7 +349,7 @@ function dateHandPlain() {
 }
 function shadowOnly(fn) {
   x.save(); x.translate(-2000, 0);
-  x.shadowColor = 'rgba(0,12,35,.42)'; x.shadowOffsetX = 2000 * DPR; x.shadowOffsetY = 0; x.shadowBlur = 8;
+  x.shadowColor = 'rgba(0,12,35,.42)'; x.shadowOffsetX = 2000; x.shadowOffsetY = 0; x.shadowBlur = 8;
   window.__shadowMode = true; fn(); window.__shadowMode = false;
   x.restore();
 }

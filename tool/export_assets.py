@@ -1,25 +1,27 @@
-"""Esporta i livelli grafici del quadrante da design/face2.html in PNG nativi 466x466.
+"""Esporta i livelli grafici del quadrante da design/face2.html.
 
-Ogni livello viene ritagliato al suo contenuto; per le lancette viene calcolato
-il punto di rotazione relativo (pivot) da usare in watchface.xml.
-Uso: python3 tool/export_assets.py  -> scrive watchface/res/drawable-nodpi/*.png e tool/layout.json
+Ogni livello viene disegnato in super-campionamento (SS volte la risoluzione finale)
+e ridotto con filtro Lanczos su alfa premoltiplicato: bordi e scritte più puliti.
+Per le lancette viene calcolato il punto di rotazione (pivot) per watchface.xml.
+
+Uso:
+  python3 tool/export_assets.py                 -> risorse dell'orologio (466 px) + preview.png
+  python3 tool/export_assets.py --size 3840     -> livelli 4K in build/hires (per l'anteprima 4K)
 """
-import asyncio, json, pathlib, urllib.parse
+import argparse, asyncio, json, pathlib, subprocess, sys, urllib.parse
 from PIL import Image
 from playwright.async_api import async_playwright
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 HTML = ROOT / 'design' / 'face2.html'
-OUT = ROOT / 'watchface' / 'res' / 'drawable-nodpi'
-TMP = ROOT / 'build' / 'layers'
-S, C = 466, 233
+BASE, C = 466, 233
 
-# layer -> pivot point in screen coordinates (None = static layer)
+# livello -> pivot in coordinate dello schermo a 466 px (None = livello fisso)
 LAYERS = {
     'bg': None, 'disc': (C, C - 68 + 8), 'glass': None,
     'hour': (C, C), 'minute': (C, C), 'second': (C, C),
     'hour_sh': (C, C), 'minute_sh': (C, C), 'second_sh': (C, C),
-    'date_h': (C, C), 'batt_h': (C - 84, C), 'dow_h': (C + 84, C), 'steps_h': (C, C + 82),
+    'date_h': (C, C), 'batt_h': (C - 90, C), 'dow_h': (C + 90, C), 'steps_h': (C, C + 82),
 }
 
 
@@ -27,43 +29,55 @@ async def render(page, params, path):
     url = HTML.as_uri() + '#' + urllib.parse.quote(json.dumps(params))
     await page.goto('about:blank')
     await page.goto(url)
-    await page.wait_for_function("document.title==='done'")
+    await page.wait_for_function("document.title==='done'", timeout=120000)
     await page.locator('canvas').screenshot(path=str(path), omit_background=True)
 
 
+def downscale(im, size):
+    if im.size[0] == size:
+        return im
+    return im.convert('RGBa').resize((size, size), Image.LANCZOS).convert('RGBA')
+
+
 async def main():
-    OUT.mkdir(parents=True, exist_ok=True); TMP.mkdir(parents=True, exist_ok=True)
+    ap = argparse.ArgumentParser()
+    ap.add_argument('--size', type=int, default=BASE)
+    a = ap.parse_args()
+    N = a.size
+    device = N == BASE
+    out = ROOT / 'watchface' / 'res' / 'drawable-nodpi' if device else ROOT / 'build' / 'hires'
+    tmp = ROOT / 'build' / ('layers' if device else 'layers_hires')
+    out.mkdir(parents=True, exist_ok=True); tmp.mkdir(parents=True, exist_ok=True)
+    k = N / BASE
+    dpr = 4 * k if device else k          # 4x super-campionamento per l'orologio
     layout = {}
     async with async_playwright() as p:
         b = await p.chromium.launch()
-        page = await b.new_page(viewport={'width': S, 'height': S}, device_scale_factor=1)
-        await page.add_init_script("document.documentElement.style.background='transparent'")
+        page = await b.new_page(viewport={'width': BASE, 'height': BASE}, device_scale_factor=dpr)
         for name, pivot in LAYERS.items():
-            raw = TMP / f'{name}.png'
+            raw = tmp / f'{name}.png'
             await render(page, {'layer': name}, raw)
-            im = Image.open(raw).convert('RGBA')
+            im = downscale(Image.open(raw).convert('RGBA'), N)
             if pivot is None:
-                im.save(OUT / f'{name}.png', optimize=True)
-                layout[name] = {'x': 0, 'y': 0, 'w': S, 'h': S}
+                im.save(out / f'{name}.png', optimize=True)
+                layout[name] = {'x': 0, 'y': 0, 'w': N, 'h': N}
                 continue
-            bbox = im.getchannel('A').point(lambda a: 255 if a > 2 else 0).getbbox()
-            l, t, r, btm = bbox
-            px, py = pivot
-            # keep the box symmetric horizontally around the pivot so the hand stays centred
-            half = max(px - l, r - px)
+            l, t, r, btm = im.getchannel('A').point(lambda v: 255 if v > 2 else 0).getbbox()
+            px, py = round(pivot[0] * k), round(pivot[1] * k)
+            half = max(px - l, r - px)          # riquadro simmetrico attorno al pivot
             l, r = px - half, px + half
             t, btm = min(t, py - 1), max(btm, py + 1)
-            crop = im.crop((l, t, r, btm))
-            crop.save(OUT / f'{name}.png', optimize=True)
+            im.crop((l, t, r, btm)).save(out / f'{name}.png', optimize=True)
             w, h = r - l, btm - t
             layout[name] = {'x': l, 'y': t, 'w': w, 'h': h,
                             'pivotX': round((px - l) / w, 4), 'pivotY': round((py - t) / h, 4)}
         await b.close()
-    (ROOT / 'tool' / 'layout.json').write_text(json.dumps(layout, indent=1))
-    # anteprima per il selettore dei quadranti: livelli ricomposti come sull'orologio
-    import subprocess, sys
-    subprocess.run([sys.executable, str(ROOT / 'tool' / 'simulate.py'), str(OUT / 'preview.png')], check=True)
-    print(json.dumps(layout, indent=1))
+    lay_file = ROOT / 'tool' / ('layout.json' if device else 'layout_hires.json')
+    lay_file.write_text(json.dumps(layout, indent=1))
+    if device:
+        # anteprima per il selettore dei quadranti: livelli ricomposti come sull'orologio
+        subprocess.run([sys.executable, str(ROOT / 'tool' / 'simulate.py'), str(out / 'preview.png')], check=True)
+    print(lay_file)
 
 
 asyncio.run(main())

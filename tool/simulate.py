@@ -1,13 +1,16 @@
 """Ricompone i livelli PNG come farebbe l'orologio, per controllare posizioni e rotazioni.
 Uso: python3 tool/simulate.py OUT.png [ora minuto secondo batteria passi giorno(1=dom) data fase(0-27) ambient]
+Con SIM_HIRES=1 usa i livelli 4K di build/hires.
 """
-import json, pathlib, sys
+import json, os, pathlib, sys
 from PIL import Image
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
-D = ROOT / 'watchface' / 'res' / 'drawable-nodpi'
-LAY = json.loads((ROOT / 'tool' / 'layout.json').read_text())
-SHADOW = {'hour_sh': (3, 5), 'minute_sh': (5, 8), 'second_sh': (6, 11)}
+HI = os.environ.get('SIM_HIRES') == '1'
+D = ROOT / ('build/hires' if HI else 'watchface/res/drawable-nodpi')
+LAY = json.loads((ROOT / 'tool' / ('layout_hires.json' if HI else 'layout.json')).read_text())
+N = LAY['bg']['w']; K = N / 466
+SHADOW = {k: (round(v[0] * K), round(v[1] * K)) for k, v in {'hour_sh': (3, 5), 'minute_sh': (5, 8), 'second_sh': (6, 11)}.items()}
 
 
 def place(canvas, name, angle=0.0, dx=0, dy=0):
@@ -35,7 +38,7 @@ def main():
     a = [float(v) for v in sys.argv[2:11]] or [10, 9, 36, 78, 6240, 7, 5, 24]
     ambient = len(sys.argv) > 11 and sys.argv[11] == '1'
     A = angles(*a[:8])
-    cv = Image.new('RGBA', (466, 466), (0, 0, 0, 255))
+    cv = Image.new('RGBA', (N, N), (0, 0, 0, 255))
     place(cv, 'disc', A['disc'])
     place(cv, 'bg')
     place(cv, 'batt_h', A['batt']); place(cv, 'dow_h', A['dow']); place(cv, 'steps_h', A['steps'])
