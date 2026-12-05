@@ -30,6 +30,10 @@ function bezel() {
   const sheen = x.createConicGradient(rad(-90), C, C);
   [[0, .10], [.12, 0], [.38, .07], [.5, 0], [.62, .09], [.88, 0], [1, .10]].forEach(([p, a]) => sheen.addColorStop(p, `rgba(255,255,255,${a})`));
   disc(C, C, 232, sheen);
+  const gl = x.createLinearGradient(C - 200, C - 200, C + 200, C + 200);
+  gl.addColorStop(0, 'rgba(255,255,255,.22)'); gl.addColorStop(.3, 'rgba(255,255,255,.03)'); gl.addColorStop(.7, 'rgba(0,0,0,.05)'); gl.addColorStop(1, 'rgba(0,0,0,.35)');
+  disc(C, C, 232, gl);
+  x.save(); x.beginPath(); x.arc(C, C, 229, rad(195), rad(255)); x.lineWidth = 3; x.strokeStyle = 'rgba(255,255,255,.35)'; x.filter = 'blur(2px)'; x.stroke(); x.restore();
   ring(231, 2, gold(0, 0, S, S));
   ring(197, 2.5, gold(S, 0, 0, S));
   x.save(); x.translate(C, C);
@@ -44,7 +48,10 @@ function bezel() {
   for (let i = 1; i < 12; i++) {
     x.save(); x.rotate(rad(i * 30)); x.translate(0, -214);
     if (i >= 3 && i < 9) x.rotate(Math.PI);
-    x.fillStyle = '#fff'; x.fillText(String(i * 2).padStart(2, '0'), 0, 0);
+    const t = String(i * 2).padStart(2, '0');
+    x.fillStyle = 'rgba(0,8,30,.55)'; x.fillText(t, 0.8, 1.2);
+    const ng = x.createLinearGradient(0, -11, 0, 11); ng.addColorStop(0, '#ffffff'); ng.addColorStop(1, '#cfd6e4');
+    x.fillStyle = ng; x.fillText(t, 0, 0);
     x.restore();
   }
   x.beginPath(); x.moveTo(0, -201); x.lineTo(-11, -224); x.lineTo(11, -224); x.closePath();
@@ -53,33 +60,41 @@ function bezel() {
 }
 
 function dial() {
-  const R = 195;
+  const R = 183;
+  const reh = x.createConicGradient(rad(-120), C, C);
+  [['#f4f6f9',0],['#9aa3b2',.18],['#dfe3ea',.35],['#7f8899',.55],['#eef1f5',.72],['#a3abb9',.88],['#f4f6f9',1]].forEach(([c,p])=>reh.addColorStop(p,c));
+  disc(C, C, 196, reh);
+  const rs = x.createRadialGradient(C, C, R, C, C, 196); rs.addColorStop(0,'rgba(0,0,0,.25)'); rs.addColorStop(.4,'rgba(0,0,0,0)'); rs.addColorStop(1,'rgba(0,0,0,.15)');
+  disc(C, C, 196, rs);
+  x.save(); x.translate(C, C);
+  for (let i = 0; i < 300; i++) {
+    x.save(); x.rotate(rad(i * 1.2));
+    const major = i % 25 === 0, mid = i % 5 === 0;
+    x.fillStyle = major ? '#1a2436' : mid ? '#2e3848' : 'rgba(40,50,70,.55)';
+    x.fillRect(mid ? -0.7 : -0.35, -195, mid ? 1.4 : 0.7, major ? 10 : mid ? 7 : 4);
+    x.restore();
+  }
+  x.restore();
   x.save(); x.beginPath(); x.arc(C, C, R, 0, 2 * Math.PI); x.clip();
   const base = x.createRadialGradient(C, C, 10, C, C, R);
   base.addColorStop(0, '#f7f8fa'); base.addColorStop(0.75, '#e7eaef'); base.addColorStop(1, '#c9ced7');
   x.fillStyle = base; x.fillRect(0, 0, S, S);
   const sun = x.createConicGradient(rad(-35), C, C);
-  for (let i = 0; i <= 8; i++) sun.addColorStop(i / 8, i % 2 ? 'rgba(255,255,255,.55)' : 'rgba(120,130,150,.16)');
+  for (let i = 0; i <= 8; i++) sun.addColorStop(i / 8, i % 2 ? 'rgba(255,255,255,.75)' : 'rgba(110,120,140,.24)');
   x.fillStyle = sun; x.fillRect(0, 0, S, S);
   x.translate(C, C);
   for (let i = 0; i < 720; i++) {
     x.rotate(rad(0.5)); x.fillStyle = i % 3 ? 'rgba(255,255,255,.10)' : 'rgba(90,100,120,.06)';
     x.fillRect(-0.3, 8, 0.6, R);
   }
+  x.setTransform(1,0,0,1,0,0); x.scale(devicePixelRatio,devicePixelRatio);
+  let seed = 7; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+  for (let i = 0; i < 9000; i++) { x.fillStyle = rnd() > .5 ? 'rgba(255,255,255,.12)' : 'rgba(60,70,90,.06)'; x.fillRect(rnd() * S, rnd() * S, .7, .7); }
   x.restore();
-  const edge = x.createRadialGradient(C, C, R - 14, C, C, R);
+  const edge = x.createRadialGradient(C, C, R - 18, C, C, R);
   edge.addColorStop(0, 'rgba(0,0,0,0)'); edge.addColorStop(1, 'rgba(10,25,60,.35)');
   disc(C, C, R, edge);
 
-  x.save(); x.translate(C, C);
-  for (let i = 0; i < 300; i++) {
-    x.save(); x.rotate(rad(i * 1.2));
-    const major = i % 25 === 0, mid = i % 5 === 0;
-    x.fillStyle = major ? '#3b4558' : mid ? '#5b6577' : 'rgba(80,90,110,.45)';
-    x.fillRect(mid ? -0.8 : -0.4, -188, mid ? 1.6 : 0.8, major ? 11 : mid ? 8 : 4);
-    x.restore();
-  }
-  x.restore();
 }
 
 function indices() {
@@ -90,14 +105,17 @@ function indices() {
     const w = 12, h = 40, top = -172;
     const pair = i === 0 ? [-10, 10] : [0];
     for (const dx of pair) {
-      shadow(5, 3, .35);
+      shadow(4, 3, .45);
       x.fillStyle = gold(dx - w / 2, 0, dx + w / 2, 0);
       roundRect(dx - w / 2, top, w, h, 2.5); x.fill();
       noShadow();
-      x.fillStyle = '#fbfcfd'; roundRect(dx - w / 2 + 2.5, top + 2.5, w - 5, h - 5, 1.5); x.fill();
-      const hl = x.createLinearGradient(dx - w / 2, 0, dx + w / 2, 0);
-      hl.addColorStop(0, 'rgba(255,255,255,0)'); hl.addColorStop(.5, 'rgba(200,210,225,.35)'); hl.addColorStop(1, 'rgba(255,255,255,0)');
-      x.fillStyle = hl; roundRect(dx - w / 2 + 2.5, top + 2.5, w - 5, h - 5, 1.5); x.fill();
+      const fc = x.createLinearGradient(dx - w / 2, 0, dx + w / 2, 0);
+      fc.addColorStop(0, '#fff0bf'); fc.addColorStop(.49, '#e2bf6a'); fc.addColorStop(.51, '#a8822f'); fc.addColorStop(1, '#7a5c1d');
+      x.fillStyle = fc; roundRect(dx - w / 2, top, w, h, 2.5); x.fill();
+      const lume = x.createLinearGradient(0, top, 0, top + h);
+      lume.addColorStop(0, '#fdfcf7'); lume.addColorStop(1, '#ece8da');
+      x.fillStyle = lume; roundRect(dx - w / 2 + 2.6, top + 2.6, w - 5.2, h - 5.2, 1.5); x.fill();
+      x.fillStyle = 'rgba(0,0,0,.12)'; x.fillRect(dx - w / 2 + 2.6, top + 2.6, w - 5.2, 1.2);
     }
     x.restore();
   }
@@ -121,13 +139,14 @@ function brand() {
 
 function subdial(cx, cy, label, value, frac) {
   const r = 50;
-  shadow(8, 2, .35); disc(cx, cy, r + 3, gold(cx - r, cy - r, cx + r, cy + r)); noShadow();
+  shadow(6, 3, .4); disc(cx, cy, r + 4, gold(cx - r, cy - r, cx + r, cy + r)); noShadow();
+  x.beginPath(); x.arc(cx, cy, r + 2, 0, 2 * Math.PI); x.lineWidth = 1.2; x.strokeStyle = 'rgba(255,248,220,.8)'; x.stroke();
   const g = x.createRadialGradient(cx - 12, cy - 16, 4, cx, cy, r);
   g.addColorStop(0, '#2d58a8'); g.addColorStop(.7, NAVY); g.addColorStop(1, NAVY_D);
   disc(cx, cy, r, g);
-  for (let k = 6; k < r; k += 2.2) { x.beginPath(); x.arc(cx, cy, k, 0, 2 * Math.PI); x.lineWidth = .6; x.strokeStyle = 'rgba(255,255,255,.07)'; x.stroke(); }
+  for (let k = 6; k < r; k += 2.2) { x.beginPath(); x.arc(cx, cy, k, 0, 2 * Math.PI); x.lineWidth = .6; x.strokeStyle = k % 4.4 < 2.2 ? 'rgba(255,255,255,.10)' : 'rgba(0,0,0,.10)'; x.stroke(); }
   const in1 = x.createLinearGradient(cx, cy - r, cx, cy + r);
-  in1.addColorStop(0, 'rgba(0,0,0,.35)'); in1.addColorStop(.25, 'rgba(0,0,0,0)');
+  in1.addColorStop(0, 'rgba(0,0,0,.5)'); in1.addColorStop(.22, 'rgba(0,0,0,0)'); in1.addColorStop(.9, 'rgba(255,255,255,0)'); in1.addColorStop(1, 'rgba(255,255,255,.12)');
   disc(cx, cy, r, in1);
   x.save(); x.translate(cx, cy);
   for (let i = 0; i < 60; i++) {
@@ -186,9 +205,10 @@ function dayWindow() {
 function sword(len, w, tail) {
   x.beginPath(); x.moveTo(0, tail); x.lineTo(-w, 0); x.lineTo(-w * .75, -len + w * 3); x.lineTo(0, -len); x.lineTo(w * .75, -len + w * 3); x.lineTo(w, 0); x.closePath();
 }
-function hand(angle, len, w) {
-  x.save(); x.translate(C, C); x.rotate(rad(angle));
-  shadow(9, 6, .45);
+function hand(angle, len, w, lift) {
+  x.save(); x.translate(C, C);
+  x.shadowColor = 'rgba(0,10,30,.42)'; x.shadowBlur = lift * 1.6; x.shadowOffsetX = lift * .6; x.shadowOffsetY = lift;
+  x.rotate(rad(angle));
   sword(len, w, 22); x.fillStyle = NAVY; x.fill(); noShadow();
   x.save(); sword(len, w, 22); x.clip();
   const half = x.createLinearGradient(-w, 0, w, 0);
@@ -200,36 +220,41 @@ function hand(angle, len, w) {
   x.restore();
 }
 function seconds(angle) {
-  x.save(); x.translate(C, C); x.rotate(rad(angle));
-  shadow(6, 5, .4);
+  x.save(); x.translate(C, C);
+  x.shadowColor = 'rgba(0,10,30,.38)'; x.shadowBlur = 14; x.shadowOffsetX = 6; x.shadowOffsetY = 11;
+  x.rotate(rad(angle));
   x.fillStyle = gold(-2, 0, 2, 0);
   x.beginPath(); x.moveTo(-1.6, 40); x.lineTo(-0.8, -180); x.lineTo(0.8, -180); x.lineTo(1.6, 40); x.closePath(); x.fill();
   x.beginPath(); x.moveTo(0, -192); x.lineTo(-7, -168); x.lineTo(7, -168); x.closePath(); x.fill();
   roundRect(-4, 30, 8, 26, 4); x.fill();
   noShadow();
   disc(0, 0, 9, gold(-9, -9, 9, 9));
-  disc(0, 0, 5.5, gold(6, 6, -6, -6));
-  disc(0, 0, 2, NAVY_D);
+  const dm = x.createRadialGradient(-2.5, -2.5, .5, 0, 0, 6); dm.addColorStop(0, '#fff6d8'); dm.addColorStop(.5, GOLD); dm.addColorStop(1, GOLD_D);
+  disc(0, 0, 5.5, dm);
   x.restore();
 }
 
 function glass() {
   const g = x.createLinearGradient(0, 0, S, S);
   g.addColorStop(0, 'rgba(255,255,255,.10)'); g.addColorStop(.35, 'rgba(255,255,255,0)');
-  x.save(); x.beginPath(); x.arc(C, C, 196, 0, 2 * Math.PI); x.clip(); x.fillStyle = g; x.fillRect(0, 0, S, S); x.restore();
+  x.save(); x.beginPath(); x.arc(C, C, 232, 0, 2 * Math.PI); x.clip(); x.fillStyle = g; x.fillRect(0, 0, S, S);
+  x.beginPath(); x.ellipse(C - 40, C - 120, 210, 95, rad(-28), Math.PI * 1.05, Math.PI * 1.95);
+  x.ellipse(C - 40, C - 90, 200, 70, rad(-28), Math.PI * 1.95, Math.PI * 1.05, true); x.closePath();
+  const rf = x.createLinearGradient(C - 200, C - 200, C + 60, C); rf.addColorStop(0, 'rgba(255,255,255,.16)'); rf.addColorStop(1, 'rgba(255,255,255,0)');
+  x.fillStyle = rf; x.fill(); x.restore();
 }
 
 function draw() {
   const L = P.layer;
   if (L === 'all' || L === 'bg') {
-    bezel(); dial(); indices(); brand();
+    bezel(); dial(); indices();
     subdial(C - 84, C + 4, 'BPM', String(P.bpm), P.bpm / 200);
     subdial(C + 84, C + 4, 'KCAL', String(P.kcal), P.kcal / 1000);
     moon(C, C + 100); dayWindow();
   }
   if (L === 'all') {
-    hand(P.h * 30 + P.m * 0.5, 118, 9);
-    hand(P.m * 6 + P.s * 0.1, 168, 7);
+    hand(P.h * 30 + P.m * 0.5, 118, 9, 5);
+    hand(P.m * 6 + P.s * 0.1, 168, 7, 8);
     seconds(P.s * 6);
     glass();
   }
