@@ -5,7 +5,7 @@
   <Metadata key="PREVIEW_TIME" value="10:09:36"/>
   <Scene backgroundColor="#ff000000">
     <!-- disco della fase lunare: gira dietro l'apertura (0 = luna nuova, 14 = luna piena) -->
-    <PartImage x="159" y="99" width="148" height="148" pivotX="0.5" pivotY="0.5" name="fase_lunare">
+    <PartImage x="151" y="85" width="164" height="164" pivotX="0.5" pivotY="0.5" name="fase_lunare">
       <Transform target="angle" value="([MOON_PHASE_POSITION] / 28 - 0.5) * 360"/>
       <Variant mode="AMBIENT" target="alpha" value="0"/>
       <Image resource="disc"/>
@@ -15,42 +15,42 @@
       <Variant mode="AMBIENT" target="alpha" value="55"/>
       <Image resource="bg"/>
     </PartImage>
-    <PartImage x="135" y="172" width="16" height="72" pivotX="0.5" pivotY="0.8472" name="batteria">
+    <PartImage x="126" y="166" width="16" height="79" pivotX="0.5" pivotY="0.8481" name="batteria">
       <Transform target="angle" value="318 - [BATTERY_PERCENT] * 0.96"/>
       <Variant mode="AMBIENT" target="alpha" value="0"/>
       <Image resource="batt_h"/>
     </PartImage>
-    <PartImage x="315" y="172" width="16" height="72" pivotX="0.5" pivotY="0.8472" name="giorno_settimana">
+    <PartImage x="324" y="166" width="16" height="79" pivotX="0.5" pivotY="0.8481" name="giorno_settimana">
       <Transform target="angle" value="42 + (([DAY_OF_WEEK] + 5) % 7) * 16"/>
       <Variant mode="AMBIENT" target="alpha" value="0"/>
       <Image resource="dow_h"/>
     </PartImage>
-    <PartImage x="225" y="270" width="16" height="62" pivotX="0.5" pivotY="0.7258" name="passi">
+    <PartImage x="225" y="274" width="16" height="68" pivotX="0.5" pivotY="0.7206" name="passi">
       <Transform target="angle" value="([STEP_COUNT] % 10000) * 0.036"/>
       <Variant mode="AMBIENT" target="alpha" value="0"/>
       <Image resource="steps_h"/>
     </PartImage>
-    <PartImage x="224" y="39" width="18" height="197" pivotX="0.5" pivotY="0.9848" name="data">
+    <PartImage x="224" y="20" width="18" height="216" pivotX="0.5" pivotY="0.9861" name="data">
       <Transform target="angle" value="([DAY] - 1) * 360 / 31"/>
       <Variant mode="AMBIENT" target="alpha" value="0"/>
       <Image resource="date_h"/>
     </PartImage>
     <!-- ombre delle lancette (spostate verso il basso a destra) -->
     <AnalogClock x="3" y="5" width="466" height="466" pivotX="0.5" pivotY="0.5">
-      <HourHand resource="hour_sh" x="220" y="124" width="26" height="130" pivotX="0.5" pivotY="0.8385">
+      <HourHand resource="hour_sh" x="20" y="114" width="426" height="141" pivotX="0.5" pivotY="0.844">
         <Variant mode="AMBIENT" target="alpha" value="0"/>
       </HourHand>
-      <MinuteHand resource="minute_sh" x="221" y="79" width="28" height="176" pivotX="0.5" pivotY="0.892">
+      <MinuteHand resource="minute_sh" x="21" y="63" width="428" height="194" pivotX="0.5" pivotY="0.8918">
         <Variant mode="AMBIENT" target="alpha" value="0"/>
       </MinuteHand>
-      <SecondHand resource="second_sh" x="219" y="63" width="34" height="229" pivotX="0.5" pivotY="0.7686">
+      <SecondHand resource="second_sh" x="19" y="46" width="434" height="251" pivotX="0.5" pivotY="0.7689">
         <Variant mode="AMBIENT" target="alpha" value="0"/><Sweep frequency="15"/>
       </SecondHand>
     </AnalogClock>
     <AnalogClock x="0" y="0" width="466" height="466" pivotX="0.5" pivotY="0.5">
-      <HourHand resource="hour" x="224" y="125" width="18" height="128" pivotX="0.5" pivotY="0.8438"/>
-      <MinuteHand resource="minute" x="223" y="73" width="20" height="181" pivotX="0.5" pivotY="0.884"/>
-      <SecondHand resource="second" x="220" y="60" width="26" height="225" pivotX="0.5" pivotY="0.7689">
+      <HourHand resource="hour" x="223" y="114" width="20" height="141" pivotX="0.5" pivotY="0.844"/>
+      <MinuteHand resource="minute" x="222" y="57" width="22" height="199" pivotX="0.5" pivotY="0.8844"/>
+      <SecondHand resource="second" x="219" y="43" width="28" height="245" pivotX="0.5" pivotY="0.7755">
         <Variant mode="AMBIENT" target="alpha" value="0"/><Sweep frequency="15"/>
       </SecondHand>
     </AnalogClock>

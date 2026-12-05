@@ -20,6 +20,8 @@ const FONT = 'Inter, Roboto, sans-serif';
 
 // geometria
 const CASE_R = 232, NAVY_O = 211, NAVY_I = 180, DIAL_R = 179;
+// tutto il quadrante è ingrandito così che la ghiera blu arrivi al bordo dello schermo
+const ZOOM = CASE_R / NAVY_O;
 const MOON = { cx: C, cy: C - 68, W: 58 };
 const FAN = { dx: 90, r: 60 };
 const STEPS = { cx: C, cy: C + 82, r: 48 };
@@ -363,7 +365,12 @@ function glass() {
 
 function draw(L) {
   x.clearRect(0, 0, S, S);
-  if (L === 'bg') { caseRing(); navyBezel(); dial(); indices(); battFan(); dayFan(); stepsCounter(); moonFrame(); }
+  x.save(); x.translate(C, C); x.scale(ZOOM, ZOOM); x.translate(-C, -C);
+  drawLayer(L);
+  x.restore();
+}
+function drawLayer(L) {
+  if (L === 'bg') { navyBezel(); dial(); indices(); battFan(); dayFan(); stepsCounter(); moonFrame(); }
   else if (L === 'disc') moonDisc();
   else if (L === 'glass') glass();
   else if (L === 'hour') handPlain(HOUR.len, HOUR.w);
