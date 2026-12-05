@@ -19,7 +19,7 @@ LAYERS = {
     'bg': None, 'disc': (C, C - 68 + 8), 'glass': None,
     'hour': (C, C), 'minute': (C, C), 'second': (C, C),
     'hour_sh': (C, C), 'minute_sh': (C, C), 'second_sh': (C, C),
-    'date_h': (C, C), 'batt_h': (C - 90, C), 'dow_h': (C + 90, C), 'steps_h': (C, C + 82),
+    'date_h': (C, C), 'batt_h': (C - 84, C), 'dow_h': (C + 84, C), 'steps_h': (C, C + 82),
 }
 
 

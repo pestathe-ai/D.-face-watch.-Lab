@@ -15,17 +15,17 @@
       <Variant mode="AMBIENT" target="alpha" value="55"/>
       <Image resource="bg"/>
     </PartImage>
-    <PartImage x="138" y="172" width="10" height="72" pivotX="0.5" pivotY="0.8472" name="batteria">
+    <PartImage x="143" y="180" width="12" height="69" pivotX="0.5" pivotY="0.7681" name="batteria">
       <Transform target="angle" value="318 - [BATTERY_PERCENT] * 0.96"/>
       <Variant mode="AMBIENT" target="alpha" value="0"/>
       <Image resource="batt_h"/>
     </PartImage>
-    <PartImage x="318" y="172" width="10" height="72" pivotX="0.5" pivotY="0.8472" name="giorno_settimana">
+    <PartImage x="311" y="180" width="12" height="69" pivotX="0.5" pivotY="0.7681" name="giorno_settimana">
       <Transform target="angle" value="42 + (([DAY_OF_WEEK] + 5) % 7) * 16"/>
       <Variant mode="AMBIENT" target="alpha" value="0"/>
       <Image resource="dow_h"/>
     </PartImage>
-    <PartImage x="228" y="270" width="10" height="57" pivotX="0.5" pivotY="0.7895" name="passi">
+    <PartImage x="227" y="270" width="12" height="62" pivotX="0.5" pivotY="0.7258" name="passi">
       <Transform target="angle" value="([STEP_COUNT] % 10000) * 0.036"/>
       <Variant mode="AMBIENT" target="alpha" value="0"/>
       <Image resource="steps_h"/>

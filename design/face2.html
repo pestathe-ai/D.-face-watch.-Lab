@@ -16,7 +16,7 @@ const FONT = 'Inter, Roboto, sans-serif';
 // geometria
 const CASE_R = 232, NAVY_O = 211, NAVY_I = 180, DIAL_R = 179;
 const MOON = { cx: C, cy: C - 68, W: 58 };
-const FAN = { dx: 90, r: 60 };
+const FAN = { dx: 84, r: 52 };
 const STEPS = { cx: C, cy: C + 82, r: 48 };
 const HOUR = { len: 106, w: 10 }, MIN = { len: 156, w: 8 }, SEC = { len: 172 };
 
@@ -140,66 +140,98 @@ function dial() {
 function baton(angle) {
   x.save(); x.translate(C, C); x.rotate(rad(angle));
   const w = 12, top = -DIAL_R + 21, h = 36;
+  const half = (side) => { x.beginPath(); x.moveTo(0, top); x.lineTo(side * w / 2, top); x.lineTo(side * (w / 2 - 1.6), top + h); x.lineTo(0, top + h); x.closePath(); };
   const shape = () => { x.beginPath(); x.moveTo(-w / 2, top); x.lineTo(w / 2, top); x.lineTo(w / 2 - 1.6, top + h); x.lineTo(-w / 2 + 1.6, top + h); x.closePath(); };
-  sh(4, 2, 3, .45); shape(); x.fillStyle = NAVY; x.fill(); nosh();
-  const f = x.createLinearGradient(-w / 2, 0, w / 2, 0);
-  f.addColorStop(0, '#6f9cf0'); f.addColorStop(.47, '#2f62cc'); f.addColorStop(.53, '#143b94'); f.addColorStop(1, '#1d4aa8');
-  shape(); x.fillStyle = f; x.fill();
-  const hl = x.createLinearGradient(0, top, 0, top + h); hl.addColorStop(0, 'rgba(255,255,255,.35)'); hl.addColorStop(.25, 'rgba(255,255,255,0)');
-  shape(); x.fillStyle = hl; x.fill();
-  x.lineWidth = .9; x.strokeStyle = steelLin(-w / 2, top, w / 2, top + h); x.stroke();
+  sh(4, 2, 3, .5); shape(); x.fillStyle = '#0b2258'; x.fill(); nosh();
+  // faccetta in luce
+  const L = x.createLinearGradient(0, top, 0, top + h);
+  L.addColorStop(0, '#cfe0ff'); L.addColorStop(.12, '#6f9df2'); L.addColorStop(.45, '#2a5fd0'); L.addColorStop(.7, '#5d8ce8'); L.addColorStop(1, '#1a46a8');
+  half(-1); x.fillStyle = L; x.fill();
+  // faccetta in ombra
+  const D = x.createLinearGradient(0, top, 0, top + h);
+  D.addColorStop(0, '#3d6fd6'); D.addColorStop(.3, '#0f2f7a'); D.addColorStop(.62, '#1c4cb0'); D.addColorStop(1, '#09205a');
+  half(1); x.fillStyle = D; x.fill();
+  // spigolo centrale lucido
+  x.fillStyle = 'rgba(235,243,255,.85)'; x.fillRect(-.4, top + 1, .8, h - 2);
+  shape(); x.lineWidth = 1; x.strokeStyle = steelLin(-w / 2, top, w / 2, top + h); x.stroke();
   x.restore();
 }
 function indices() { [30, 60, 120, 150, 210, 240, 300, 330].forEach(baton); }
 
+function sunrayNavy(cx, cy, r) {
+  const g = x.createRadialGradient(cx - r * .2, cy - r * .3, 2, cx, cy, r);
+  g.addColorStop(0, '#3463bd'); g.addColorStop(.6, '#173a85'); g.addColorStop(1, '#0a1d48');
+  x.fillStyle = g; x.fill();
+  const sun = x.createConicGradient(rad(-30), cx, cy);
+  for (let i = 0; i <= 8; i++) sun.addColorStop(i / 8, i % 2 ? 'rgba(170,200,255,.30)' : 'rgba(0,8,30,.25)');
+  x.fillStyle = sun; x.fill();
+}
+function grooves(cx, cy, r0, r1) {
+  for (let k = r0; k < r1; k += 1.8) ring(cx, cy, k, .55, (Math.round(k / 1.8)) % 2 ? 'rgba(255,255,255,.10)' : 'rgba(0,0,0,.16)');
+}
+function embossText(t, px, py, size, col) {
+  x.font = `800 ${size}px ${FONT}`;
+  x.fillStyle = 'rgba(0,6,25,.75)'; x.fillText(t, px + .6, py + 1);
+  if (col) { x.fillStyle = col; x.fillText(t, px, py); return; }
+  const g = x.createLinearGradient(0, py - size / 2, 0, py + size / 2); g.addColorStop(0, '#ffffff'); g.addColorStop(1, '#c6d2e8');
+  x.fillStyle = g; x.fillText(t, px, py);
+}
 function stepsCounter() {
   const { cx, cy, r } = STEPS;
-  sh(5, 2, 3, .4); disc(cx, cy, r + 4.5, steel(cx, cy, -130)); nosh();
-  ring(cx, cy, r + 4.2, .7, 'rgba(255,255,255,.9)');
-  const g = x.createRadialGradient(cx - 10, cy - 14, 3, cx, cy, r);
-  g.addColorStop(0, NAVY_L); g.addColorStop(.75, NAVY); g.addColorStop(1, NAVY_D);
-  disc(cx, cy, r, g);
-  for (let k = 4; k < r; k += 2) ring(cx, cy, k, .6, (k / 2) % 2 ? 'rgba(255,255,255,.1)' : 'rgba(0,0,0,.14)');
+  // cornice in acciaio lucido a gradino
+  sh(7, 2, 4, .45); disc(cx, cy, r + 6, steel(cx, cy, -130)); nosh();
+  ring(cx, cy, r + 5.6, .7, 'rgba(255,255,255,.95)');
+  ring(cx, cy, r + 2.2, 2.4, steelLin(cx + r, cy + r, cx - r, cy - r));
+  ring(cx, cy, r + .6, .8, 'rgba(5,12,30,.8)');
+  x.beginPath(); x.arc(cx, cy, r, 0, 2 * Math.PI); sunrayNavy(cx, cy, r);
+  grooves(cx, cy, 4, r - 13);
   const top = x.createLinearGradient(cx, cy - r, cx, cy + r);
-  top.addColorStop(0, 'rgba(0,0,0,.5)'); top.addColorStop(.22, 'rgba(0,0,0,0)'); top.addColorStop(.92, 'rgba(255,255,255,0)'); top.addColorStop(1, 'rgba(255,255,255,.16)');
+  top.addColorStop(0, 'rgba(0,0,0,.55)'); top.addColorStop(.2, 'rgba(0,0,0,0)'); top.addColorStop(.9, 'rgba(255,255,255,0)'); top.addColorStop(1, 'rgba(255,255,255,.18)');
   disc(cx, cy, r, top);
   x.save(); x.translate(cx, cy); x.textAlign = 'center'; x.textBaseline = 'middle';
+  ring(0, 0, r - 12, .8, 'rgba(255,255,255,.7)');
   for (let i = 0; i < 50; i++) {
     x.save(); x.rotate(rad(i * 7.2)); x.fillStyle = '#fff';
-    if (i % 5) x.fillRect(-.6, -r + 3, 1.2, 4.5); else x.fillRect(-1.1, -r + 3, 2.2, 8);
+    if (i % 5) x.fillRect(-.55, -r + 3, 1.1, 5); else x.fillRect(-1.1, -r + 2, 2.2, 9);
     x.restore();
   }
-  x.font = `800 13px ${FONT}`; x.fillStyle = '#fff';
-  ['0', '2', '4', '6', '8'].forEach((t, i) => { const a = rad(i * 72); x.fillText(t, Math.sin(a) * (r - 20), -Math.cos(a) * (r - 20)); });
-  x.font = `800 9.5px ${FONT}`; x.letterSpacing = '1.2px'; x.fillText('PASSI', 0, 9); x.letterSpacing = '0px';
+  ['0', '2', '4', '6', '8'].forEach((t, i) => { const a = rad(i * 72); embossText(t, Math.sin(a) * (r - 21), -Math.cos(a) * (r - 21), 13); });
+  x.letterSpacing = '1.4px'; embossText('PASSI', 0, -11, 8.5); embossText('×1000', 0, 9, 7.5, 'rgba(255,255,255,.8)'); x.letterSpacing = '0px';
   x.restore();
 }
 
 function fanScale(px, labels, a0, a1, ticks, redFrom) {
-  const r = FAN.r;
+  const r = FAN.r, R = r + 23, lo = Math.min(a0, a1) - 11, hi = Math.max(a0, a1) + 11;
   x.save(); x.translate(px, C);
-  x.beginPath(); x.arc(0, 0, r, rad(Math.min(a0, a1) - 90), rad(Math.max(a0, a1) - 90)); x.lineWidth = 1.8; x.strokeStyle = NAVY_D; x.stroke();
-  if (redFrom != null) { x.beginPath(); x.arc(0, 0, r - 4.5, rad(Math.min(a0, redFrom) - 90), rad(Math.max(a0, redFrom) - 90)); x.lineWidth = 3.5; x.strokeStyle = RED; x.stroke(); }
+  const plate = () => { x.beginPath(); x.moveTo(0, 0); x.arc(0, 0, R, rad(lo - 90), rad(hi - 90)); x.closePath(); x.moveTo(13, 0); x.arc(0, 0, 13, 0, 2 * Math.PI); };
+  // piastra applicata con cornice d'acciaio
+  sh(7, 2, 4, .45); plate(); x.fillStyle = steel(0, 0, -130); x.fill('nonzero'); nosh();
+  x.save(); x.beginPath(); x.moveTo(0, 0); x.arc(0, 0, R - 3.5, rad(lo - 90 + 2.6), rad(hi - 90 - 2.6)); x.closePath(); x.arc(0, 0, 10, 0, 2 * Math.PI);
+  x.clip('nonzero');
+  x.beginPath(); x.rect(-R, -R, 2 * R, 2 * R); sunrayNavy(0, 0, R);
+  grooves(0, 0, 14, r - 10);
+  const tg = x.createLinearGradient(0, -R, 0, R); tg.addColorStop(0, 'rgba(0,0,0,.35)'); tg.addColorStop(.3, 'rgba(0,0,0,0)');
+  x.fillStyle = tg; x.fillRect(-R, -R, 2 * R, 2 * R);
+  x.restore();
+  plate(); x.lineWidth = .7; x.strokeStyle = 'rgba(255,255,255,.9)'; x.stroke();
+  // scala
+  x.beginPath(); x.arc(0, 0, r, rad(Math.min(a0, a1) - 90), rad(Math.max(a0, a1) - 90)); x.lineWidth = 1.2; x.strokeStyle = 'rgba(255,255,255,.9)'; x.stroke();
+  if (redFrom != null) { x.beginPath(); x.arc(0, 0, r - 4, rad(Math.min(a0, redFrom) - 90), rad(Math.max(a0, redFrom) - 90)); x.lineWidth = 3.5; x.strokeStyle = '#ff4d5a'; x.stroke(); }
   x.textAlign = 'center'; x.textBaseline = 'middle';
   for (let i = 0; i <= ticks; i++) {
-    const a = a0 + (a1 - a0) * i / ticks;
-    x.save(); x.rotate(rad(a)); x.fillStyle = NAVY_D;
-    const major = labels[i] != null;
-    x.fillRect(major ? -1.1 : -.7, -r + 1, major ? 2.2 : 1.4, major ? 9 : 5); x.restore();
-    if (major) {
-      x.fillStyle = labels[i].c || NAVY_D; x.font = `800 ${labels[i].s || 12.5}px ${FONT}`;
-      x.fillText(labels[i].t, Math.sin(rad(a)) * (r + 12), -Math.cos(rad(a)) * (r + 12));
-    }
+    const a = a0 + (a1 - a0) * i / ticks, major = labels[i] != null;
+    x.save(); x.rotate(rad(a)); x.fillStyle = '#fff';
+    x.fillRect(major ? -1 : -.6, -r - 1, major ? 2 : 1.2, major ? 8 : 5); x.restore();
+    if (major) embossText(labels[i].t, Math.sin(rad(a)) * (r + 11), -Math.cos(rad(a)) * (r + 11), labels[i].s || 11, labels[i].c);
   }
-  dome(0, 0, 5.5);
   x.restore();
 }
 function battFan() {
-  const L = {}; L[0] = { t: '0' }; L[5] = { t: '50' }; L[10] = { t: '100' };
+  const L = {}; L[0] = { t: '0' }; L[5] = { t: '50' }; L[10] = { t: '100', s: 10 };
   fanScale(C - FAN.dx, L, 318, 222, 10, 318 - 19.2);
 }
 function dayFan() {
-  const L = {}; ['L', 'M', 'M', 'G', 'V', 'S', 'D'].forEach((d, i) => L[i] = { t: d, s: 13.5, c: i >= 5 ? RED : NAVY_D });
+  const L = {}; ['L', 'M', 'M', 'G', 'V', 'S', 'D'].forEach((d, i) => L[i] = { t: d, s: 12, c: i >= 5 ? '#ff6b75' : null });
   fanScale(C + FAN.dx, L, 42, 138, 6, null);
 }
 
@@ -298,10 +330,13 @@ function secondsPlain() {
 }
 function smallHand(px, py, r, fill, tail) {
   x.save(); x.translate(px, py);
-  x.shadowColor = 'rgba(0,12,35,.5)'; x.shadowBlur = 3;
-  x.beginPath(); x.moveTo(-2.5, tail); x.lineTo(-1.1, -r + 4); x.lineTo(0, -r); x.lineTo(1.1, -r + 4); x.lineTo(2.5, tail); x.closePath();
-  x.fillStyle = fill; x.fill(); nosh();
-  dome(0, 0, 5);
+  x.shadowColor = 'rgba(0,8,30,.65)'; x.shadowBlur = 3;
+  x.beginPath(); x.moveTo(-2.6, tail); x.lineTo(-1.1, -r + 5); x.lineTo(0, -r); x.lineTo(1.1, -r + 5); x.lineTo(2.6, tail); x.closePath();
+  x.fillStyle = steelLin(-2.6, 0, 2.6, 0); x.fill();
+  x.beginPath(); x.arc(0, tail + 2, 3.6, 0, 2 * Math.PI); x.fill();
+  nosh();
+  x.fillStyle = 'rgba(255,255,255,.9)'; x.fillRect(-.35, -r + 6, .7, r - 6);
+  dome(0, 0, 5.5);
   x.restore();
 }
 function dateHandPlain() {
