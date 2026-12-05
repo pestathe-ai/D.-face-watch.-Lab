@@ -1,0 +1,223 @@
+<!doctype html>
+<html><head><meta charset="utf-8">
+<style>html,body{margin:0;background:#000}canvas{display:block}</style></head>
+<body><canvas id="c" width="466" height="466"></canvas>
+<script>
+const P = Object.assign({ h: 10, m: 9, s: 36, batt: 78, steps: 6240, dow: 5, date: 5, layer: 'all' },
+  JSON.parse(decodeURIComponent(location.hash.slice(1) || '%7B%7D')));
+const cv = document.getElementById('c'), x = cv.getContext('2d');
+const S = 466, C = S / 2, rad = d => d * Math.PI / 180;
+const NAVY = '#16326b', NAVY_D = '#0a1d45', NAVY_L = '#2f5bb0';
+const FONT = 'Inter, Roboto, sans-serif';
+
+function disc(cx, cy, r, f) { x.beginPath(); x.arc(cx, cy, r, 0, 2 * Math.PI); x.fillStyle = f; x.fill(); }
+function ring(cx, cy, r, w, s) { x.beginPath(); x.arc(cx, cy, r, 0, 2 * Math.PI); x.lineWidth = w; x.strokeStyle = s; x.stroke(); }
+function rr(a, b, w, h, r) { x.beginPath(); x.roundRect(a, b, w, h, r); }
+function sh(blur, ox, oy, a) { x.shadowColor = `rgba(0,12,35,${a})`; x.shadowBlur = blur; x.shadowOffsetX = ox; x.shadowOffsetY = oy; }
+function nosh() { x.shadowColor = 'transparent'; x.shadowBlur = x.shadowOffsetX = x.shadowOffsetY = 0; }
+function steel(cx, cy, a0) {
+  const g = x.createConicGradient(rad(a0), cx, cy);
+  [['#fbfcfd', 0], ['#8d96a5', .16], ['#e6e9ee', .32], ['#6f7889', .5], ['#f2f4f7', .66], ['#9ba3b1', .84], ['#fbfcfd', 1]].forEach(([c, p]) => g.addColorStop(p, c));
+  return g;
+}
+function steelLin(x0, y0, x1, y1) {
+  const g = x.createLinearGradient(x0, y0, x1, y1);
+  g.addColorStop(0, '#ffffff'); g.addColorStop(.45, '#c9cfd8'); g.addColorStop(.55, '#8c95a4'); g.addColorStop(1, '#5d6676'); return g;
+}
+
+function caseRing() {
+  x.fillStyle = '#000'; x.fillRect(0, 0, S, S);
+  disc(C, C, 232, steel(C, C, -130));
+  for (let i = 0; i < 360; i++) {
+    x.save(); x.translate(C, C); x.rotate(rad(i)); x.fillStyle = i % 2 ? 'rgba(255,255,255,.12)' : 'rgba(0,0,0,.06)';
+    x.fillRect(-.5, -232, 1, 24); x.restore();
+  }
+  const sd = x.createRadialGradient(C, C, 200, C, C, 232);
+  sd.addColorStop(0, 'rgba(0,0,0,.35)'); sd.addColorStop(.25, 'rgba(0,0,0,0)'); sd.addColorStop(.9, 'rgba(0,0,0,0)'); sd.addColorStop(1, 'rgba(0,0,0,.4)');
+  disc(C, C, 232, sd);
+  ring(C, C, 207, 1.5, 'rgba(255,255,255,.7)');
+}
+
+function rehaut() {
+  const g = x.createRadialGradient(C, C - 40, 120, C, C, 206);
+  g.addColorStop(0, NAVY_L); g.addColorStop(.7, NAVY); g.addColorStop(1, NAVY_D);
+  disc(C, C, 206, g);
+  const gl = x.createLinearGradient(C - 200, C - 200, C + 200, C + 200);
+  gl.addColorStop(0, 'rgba(255,255,255,.18)'); gl.addColorStop(.4, 'rgba(255,255,255,0)'); gl.addColorStop(1, 'rgba(0,0,0,.3)');
+  disc(C, C, 206, gl);
+  x.save(); x.translate(C, C);
+  x.textAlign = 'center'; x.textBaseline = 'middle';
+  for (let d = 1; d <= 31; d++) {
+    x.save(); x.rotate(rad((d - 1) * 360 / 31));
+    const big = d === 1 || d % 5 === 0;
+    x.fillStyle = big ? '#fff' : 'rgba(255,255,255,.55)';
+    if (big) {
+      x.font = `600 11px ${FONT}`;
+      x.translate(0, -198);
+      const ang = (d - 1) * 360 / 31; if (ang > 95 && ang < 265) x.rotate(Math.PI);
+      x.fillText(String(d), 0, 0);
+    } else x.fillRect(-.7, -202, 1.4, 6);
+    x.restore();
+  }
+  x.restore();
+  ring(C, C, 191, 1.2, steelLin(0, 0, S, S));
+}
+
+function dial() {
+  const R = 190;
+  x.save(); x.beginPath(); x.arc(C, C, R, 0, 2 * Math.PI); x.clip();
+  const g = x.createRadialGradient(C - 30, C - 50, 20, C, C, R);
+  g.addColorStop(0, '#ffffff'); g.addColorStop(.7, '#f1f2f4'); g.addColorStop(1, '#d9dce2');
+  x.fillStyle = g; x.fillRect(0, 0, S, S);
+  let seed = 11; const rn = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+  for (let i = 0; i < 14000; i++) { x.fillStyle = rn() > .5 ? 'rgba(255,255,255,.35)' : 'rgba(90,100,120,.05)'; x.fillRect(rn() * S, rn() * S, .8, .8); }
+  const ed = x.createRadialGradient(C, C, R - 22, C, C, R); ed.addColorStop(0, 'rgba(0,0,0,0)'); ed.addColorStop(1, 'rgba(10,25,60,.28)');
+  x.fillStyle = ed; x.fillRect(0, 0, S, S);
+  x.restore();
+  x.save(); x.translate(C, C);
+  for (let i = 0; i < 60; i++) {
+    x.save(); x.rotate(rad(i * 6));
+    x.fillStyle = i % 5 ? '#55607a' : NAVY;
+    x.fillRect(i % 5 ? -.6 : -1.1, -186, i % 5 ? 1.2 : 2.2, i % 5 ? 6 : 10);
+    x.restore();
+  }
+  x.restore();
+}
+
+function baton(angle, dx = 0) {
+  x.save(); x.translate(C, C); x.rotate(rad(angle));
+  const w = 11, top = -170, h = 38;
+  sh(4, 2, 3, .4);
+  x.beginPath(); x.moveTo(dx - w / 2, top); x.lineTo(dx + w / 2, top); x.lineTo(dx + w / 2 - 1.5, top + h); x.lineTo(dx - w / 2 + 1.5, top + h); x.closePath();
+  x.fillStyle = NAVY; x.fill(); nosh();
+  const f = x.createLinearGradient(dx - w / 2, 0, dx + w / 2, 0);
+  f.addColorStop(0, '#4a78cf'); f.addColorStop(.49, '#2a54a6'); f.addColorStop(.51, '#0f2659'); f.addColorStop(1, '#16326b');
+  x.fillStyle = f; x.fill();
+  x.fillStyle = '#fbfbf8'; rr(dx - 1.8, top + 5, 3.6, h - 11, 1.5); x.fill();
+  x.restore();
+}
+function indices() {
+  [30, 60, 120, 150, 210, 240, 300, 330].forEach(a => baton(a));
+  baton(270, -8); baton(270, 8);
+}
+
+function counter(cx, cy, r, ticks, labels, frac, sweep0, sweep, title) {
+  sh(5, 2, 3, .35); disc(cx, cy, r + 4, steelLin(cx - r, cy - r, cx + r, cy + r)); nosh();
+  const g = x.createRadialGradient(cx - 10, cy - 14, 3, cx, cy, r);
+  g.addColorStop(0, NAVY_L); g.addColorStop(.75, NAVY); g.addColorStop(1, NAVY_D);
+  disc(cx, cy, r, g);
+  for (let k = 4; k < r; k += 2) ring(cx, cy, k, .6, (k / 2) % 2 ? 'rgba(255,255,255,.09)' : 'rgba(0,0,0,.12)');
+  const top = x.createLinearGradient(cx, cy - r, cx, cy + r);
+  top.addColorStop(0, 'rgba(0,0,0,.5)'); top.addColorStop(.22, 'rgba(0,0,0,0)'); top.addColorStop(.92, 'rgba(255,255,255,0)'); top.addColorStop(1, 'rgba(255,255,255,.14)');
+  disc(cx, cy, r, top);
+  x.save(); x.translate(cx, cy); x.textAlign = 'center'; x.textBaseline = 'middle';
+  for (let i = 0; i <= ticks; i++) {
+    if (sweep === 360 && i === ticks) break;
+    const a = sweep0 + sweep * i / ticks;
+    x.save(); x.rotate(rad(a)); const major = i % (ticks / (labels.length - (sweep === 360 ? 0 : 1))) === 0;
+    x.fillStyle = major ? '#fff' : 'rgba(255,255,255,.6)';
+    x.fillRect(-.6, -r + 3, 1.2, major ? 7 : 4); x.restore();
+  }
+  x.font = `600 10.5px ${FONT}`; x.fillStyle = '#fff';
+  labels.forEach((t, i) => {
+    const a = rad(sweep0 + sweep * i / (labels.length - (sweep === 360 ? 0 : 1)));
+    x.fillText(t, Math.sin(a) * (r - 19), -Math.cos(a) * (r - 19));
+  });
+  x.font = `600 8.5px ${FONT}`; x.fillStyle = 'rgba(255,255,255,.75)'; x.letterSpacing = '1px';
+  x.fillText(title, 0, sweep === 360 ? 9 : 31); x.letterSpacing = '0px';
+  x.rotate(rad(sweep0 + sweep * frac));
+  sh(3, 1.5, 2.5, .5);
+  x.beginPath(); x.moveTo(-2.4, 9); x.lineTo(-1, -r + 9); x.lineTo(0, -r + 6); x.lineTo(1, -r + 9); x.lineTo(2.4, 9); x.closePath();
+  x.fillStyle = steelLin(-2, 0, 2, 0); x.fill();
+  disc(0, 0, 4.5, steelLin(-4, -4, 4, 4)); nosh();
+  disc(0, 0, 1.5, '#5d6676');
+  x.restore();
+}
+
+function dayFan() {
+  const px = C + 92, py = C, r = 62, days = ['L', 'M', 'M', 'G', 'V', 'S', 'D'];
+  const a0 = 90 - 48, a1 = 90 + 48;
+  x.save(); x.translate(px, py);
+  x.beginPath(); x.arc(0, 0, r, rad(a0 - 90), rad(a1 - 90)); x.lineWidth = 1.2; x.strokeStyle = NAVY; x.stroke();
+  x.textAlign = 'center'; x.textBaseline = 'middle'; x.font = `700 11px ${FONT}`;
+  days.forEach((d, i) => {
+    const a = rad(a0 + (a1 - a0) * i / 6);
+    x.fillStyle = i >= 5 ? '#b23a3a' : NAVY;
+    x.fillRect(Math.sin(a) * (r - 6) - .7, -Math.cos(a) * (r - 6) - .7, 1.4, 1.4);
+    x.fillText(d, Math.sin(a) * (r + 10), -Math.cos(a) * (r + 10));
+  });
+  x.rotate(rad(a0 + (a1 - a0) * (P.dow - 1) / 6));
+  sh(3, 1.5, 2.5, .45);
+  x.beginPath(); x.moveTo(-2.2, 8); x.lineTo(-1, -r + 4); x.lineTo(0, -r); x.lineTo(1, -r + 4); x.lineTo(2.2, 8); x.closePath();
+  x.fillStyle = NAVY; x.fill();
+  disc(0, 0, 4.5, steelLin(-4, -4, 4, 4)); nosh();
+  x.restore();
+}
+
+function leaf(len, w) {
+  x.beginPath(); x.moveTo(0, 18);
+  x.quadraticCurveTo(-w * 1.1, -len * .25, -w * .2, -len * .92); x.lineTo(0, -len);
+  x.lineTo(w * .2, -len * .92); x.quadraticCurveTo(w * 1.1, -len * .25, 0, 18); x.closePath();
+}
+function hand(angle, len, w, lift) {
+  x.save(); x.translate(C, C);
+  x.shadowColor = 'rgba(0,12,35,.42)'; x.shadowBlur = lift * 1.6; x.shadowOffsetX = lift * .6; x.shadowOffsetY = lift;
+  x.rotate(rad(angle));
+  leaf(len, w); x.fillStyle = NAVY; x.fill(); nosh();
+  x.save(); leaf(len, w); x.clip();
+  const f = x.createLinearGradient(-w, 0, w, 0);
+  f.addColorStop(0, '#5583d8'); f.addColorStop(.5, '#2a54a6'); f.addColorStop(.5, '#0d2456'); f.addColorStop(1, '#16326b');
+  x.fillStyle = f; x.fillRect(-w, -len, 2 * w, len + 20); x.restore();
+  x.save(); x.beginPath(); x.moveTo(0, -30);
+  x.quadraticCurveTo(-w * .5, -len * .35, -w * .1, -len * .8); x.lineTo(0, -len * .84);
+  x.lineTo(w * .1, -len * .8); x.quadraticCurveTo(w * .5, -len * .35, 0, -30); x.closePath();
+  x.fillStyle = '#fbfbf8'; x.fill(); x.restore();
+  x.restore();
+}
+function dateHand(d) {
+  x.save(); x.translate(C, C);
+  x.shadowColor = 'rgba(0,12,35,.35)'; x.shadowBlur = 6; x.shadowOffsetX = 2; x.shadowOffsetY = 3;
+  x.rotate(rad((d - 1) * 360 / 31));
+  x.fillStyle = steelLin(-1, 0, 1, 0);
+  x.fillRect(-.8, -186, 1.6, 186);
+  x.beginPath(); x.arc(0, -187, 5, 0, 2 * Math.PI); x.arc(0, -189, 4.2, 0, 2 * Math.PI, true); x.fill('evenodd');
+  nosh(); x.restore();
+}
+function seconds(angle) {
+  x.save(); x.translate(C, C);
+  x.shadowColor = 'rgba(0,12,35,.38)'; x.shadowBlur = 14; x.shadowOffsetX = 6; x.shadowOffsetY = 11;
+  x.rotate(rad(angle));
+  x.fillStyle = NAVY;
+  x.beginPath(); x.moveTo(-1.5, 44); x.lineTo(-.7, -183); x.lineTo(.7, -183); x.lineTo(1.5, 44); x.closePath(); x.fill();
+  disc(0, 44, 6, NAVY);
+  nosh();
+  disc(0, -150, 4.2, NAVY); disc(0, -150, 2.6, '#fbfbf8');
+  disc(0, 44, 3.2, '#fbfbf8');
+  disc(0, 0, 8.5, steelLin(-8, -8, 8, 8));
+  const dm = x.createRadialGradient(-2, -2, .5, 0, 0, 5.5); dm.addColorStop(0, '#fff'); dm.addColorStop(.6, '#b5bcc8'); dm.addColorStop(1, '#6a7383');
+  disc(0, 0, 5, dm);
+  x.restore();
+}
+function glass() {
+  x.save(); x.beginPath(); x.arc(C, C, 207, 0, 2 * Math.PI); x.clip();
+  x.beginPath(); x.ellipse(C - 40, C - 120, 215, 100, rad(-28), Math.PI * 1.05, Math.PI * 1.95);
+  x.ellipse(C - 40, C - 92, 205, 74, rad(-28), Math.PI * 1.95, Math.PI * 1.05, true); x.closePath();
+  const rf = x.createLinearGradient(C - 200, C - 200, C + 60, C); rf.addColorStop(0, 'rgba(255,255,255,.22)'); rf.addColorStop(1, 'rgba(255,255,255,0)');
+  x.fillStyle = rf; x.fill(); x.restore();
+}
+
+function draw() {
+  caseRing(); rehaut(); dial(); indices();
+  counter(C, C - 84, 46, 20, ['0', '50', '100'], P.batt / 100, -120, 240, 'BATTERIA');
+  counter(C, C + 84, 50, 50, ['0', '2', '4', '6', '8'], (P.steps % 10000) / 10000, 0, 360, 'PASSI');
+  dayFan();
+  if (P.layer === 'all') {
+    dateHand(P.date);
+    hand(P.h * 30 + P.m * .5, 112, 10, 5);
+    hand(P.m * 6 + P.s * .1, 166, 8, 8);
+    seconds(P.s * 6);
+    glass();
+  }
+}
+document.fonts.ready.then(() => { draw(); document.title = 'done'; });
+</script></body></html>
