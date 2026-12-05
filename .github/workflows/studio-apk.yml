@@ -1,0 +1,139 @@
+name: D. Face Studio (app)
+
+on:
+  push:
+    branches: [main]
+    paths: ['studio/**', '.github/workflows/studio-apk.yml']
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: studio
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          cache: true
+
+      - name: Compila i modelli di quadrante
+        run: |
+          set -o pipefail
+          if ! ./tool/build_templates.sh 2>&1 | tee x.log; then
+            echo "::error title=templates::$(tail -30 x.log | sed 's/%/%25/g' | awk 'BEGIN{ORS="%0A"} {print}')"; exit 1
+          fi
+
+      - name: Prepara la piattaforma Android
+        run: |
+          set -o pipefail
+          if ! ./tool/setup_platforms.sh 2>&1 | tee x.log; then
+            echo "::error title=setup::$(grep -n -i -E 'error|failed|exception' x.log | tail -30 | sed 's/%/%25/g' | awk 'BEGIN{ORS="%0A"} {print}')"; exit 1
+          fi
+
+      - name: Analisi del codice
+        run: |
+          set -o pipefail
+          if ! flutter analyze --no-fatal-infos --no-fatal-warnings 2>&1 | tee x.log; then
+            echo "::error title=analyze::$(grep -E 'error' x.log | tail -40 | sed 's/%/%25/g' | awk 'BEGIN{ORS="%0A"} {print}')"; exit 1
+          fi
+
+      - name: Prova il motore di disegno nel browser
+        working-directory: .
+        run: |
+          set -o pipefail
+          pip install -q playwright pillow
+          python -m playwright install --with-deps chromium >/dev/null
+          if ! python studio/tool/check_renderer.py 2>&1 | tee x.log; then
+            echo "::error title=renderer::$(tail -30 x.log | sed 's/%/%25/g' | awk 'BEGIN{ORS="%0A"} {print}')"; exit 1
+          fi
+
+      - name: Valida i watchface.xml con il validatore ufficiale
+        working-directory: .
+        run: |
+          set -o pipefail
+          git clone -q --depth 1 https://github.com/google/watchface /tmp/wff
+          V=/tmp/wff/third_party/wff/specification/validator
+          mkdir -p /tmp/wffv
+          CP="$(ls $V/libs/*.jar | tr '\n' ':')"
+          javac -d /tmp/wffv -cp "$CP" $(find $V/src/main/java -name '*.java')
+          (cd $V/../documents && zip -qr /tmp/wffv/docs.zip .)
+          fail=0
+          for f in build/studio_check/*/watchface.xml; do
+            java -cp "/tmp/wffv:$CP" com.samsung.watchface.DWFValidationApplication 1 "$f" > v.log 2>&1 || true
+            if ! grep -q PASSED v.log; then fail=1; echo "::error title=validator $f::$(grep -v -e JAVA_TOOL -e _JAVA_OPTIONS v.log | tail -20 | sed 's/%/%25/g' | awk 'BEGIN{ORS="%0A"} {print}')"; fi
+          done
+          exit $fail
+
+      - name: Test (zip, firma, impacchettamento)
+        run: |
+          set -o pipefail
+          export TEMPLATE_APK=assets/templates/face1.apk OUT_APK=build/test_face.apk
+          export FACE_DIR=../build/studio_check/blu_acciaio REAL_APK=build/D-Face-Esempio.apk
+          if ! flutter test --reporter expanded 2>&1 | tee x.log; then
+            echo "::error title=test::$(grep -n -i -E 'error|failed|exception|Expected|Actual|Which|\.dart [0-9]+:[0-9]+' x.log | tail -40 | sed 's/%/%25/g' | awk 'BEGIN{ORS="%0A"} {print}')"; exit 1
+          fi
+
+      - name: Verifica la firma dei quadranti creati dall'app
+        run: |
+          set -o pipefail
+          BT=$(ls -d $ANDROID_HOME/build-tools/*/ | sort -V | tail -1)
+          for f in build/test_face.apk build/D-Face-Esempio.apk; do
+            if ! ${BT}apksigner verify --verbose "$f" 2>&1 | tee x.log; then
+              echo "::error title=apksigner $f::$(tail -20 x.log | sed 's/%/%25/g' | awk 'BEGIN{ORS="%0A"} {print}')"; exit 1
+            fi
+            ${BT}aapt2 dump badging "$f" | head -3
+          done
+
+      - name: Compila l'app
+        run: |
+          set -o pipefail
+          if ! flutter build apk --release --split-per-abi 2>&1 | tee x.log; then
+            echo "::error title=build::$(grep -n -i -E 'error|what went wrong|failed|exception' x.log | tail -40 | sed 's/%/%25/g' | awk 'BEGIN{ORS="%0A"} {print}')"; exit 1
+          fi
+
+      - name: Chiave di firma dell'app
+        uses: actions/cache@v4
+        with:
+          path: ~/.studio-signing
+          key: studio-signing-key-v1
+
+      - name: Firma l'app
+        run: |
+          set -o pipefail
+          mkdir -p ~/.studio-signing
+          if [ ! -f ~/.studio-signing/app.jks ]; then
+            openssl rand -hex 16 > ~/.studio-signing/pw
+            keytool -genkeypair -keystore ~/.studio-signing/app.jks -alias app -keyalg RSA -keysize 2048 -validity 10000 \
+              -dname "CN=D. Face Studio, C=IT" -storepass "$(cat ~/.studio-signing/pw)" -keypass "$(cat ~/.studio-signing/pw)"
+          fi
+          BT=$(ls -d $ANDROID_HOME/build-tools/*/ | sort -V | tail -1)
+          PW=$(cat ~/.studio-signing/pw)
+          mkdir -p dist
+          for f in build/app/outputs/flutter-apk/*-release.apk; do
+            n=$(basename "$f")
+            ${BT}apksigner sign --ks ~/.studio-signing/app.jks --ks-key-alias app --ks-pass pass:$PW --key-pass pass:$PW --out "dist/$n" "$f"
+            ${BT}apksigner verify "dist/$n"
+          done
+          cp build/D-Face-Esempio.apk dist/
+          ls -la dist
+
+      - uses: softprops/action-gh-release@v2
+        with:
+          tag_name: studio-${{ github.run_number }}
+          name: D. Face Studio - build ${{ github.run_number }}
+          files: studio/dist/*.apk
+          body: |
+            App per il telefono: scarica `app-arm64-v8a-release.apk` (telefoni vecchi: `app-armeabi-v7a-release.apk`).
+            `D-Face-Esempio.apk` è un quadrante di prova creato con lo stesso procedimento dell'app.

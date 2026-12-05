@@ -1,0 +1,36 @@
+<!doctype html>
+<html><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<style>
+  html, body { margin: 0; background: #0b0f1a; height: 100%; overflow: hidden; }
+  #wrap { display: flex; align-items: center; justify-content: center; height: 100%; }
+  canvas { width: min(100vw, 100vh); height: min(100vw, 100vh); display: block; }
+</style></head>
+<body><div id="wrap"><canvas id="pv"></canvas></div>
+<script src="renderer.js"></script>
+<script>
+  // ponte con l'app: l'app chiama preview(json) e exportFace(json, titolo);
+  // i risultati tornano con FlutterBridge.postMessage(json)
+  const pv = document.getElementById('pv');
+  function send(obj) { const s = JSON.stringify(obj); if (window.FlutterBridge) FlutterBridge.postMessage(s); else window.__last = s; }
+  let pending = null, busy = false;
+  function preview(json) {
+    pending = json; if (busy) return; busy = true;
+    requestAnimationFrame(() => {
+      const cfg = JSON.parse(pending); pending = null;
+      const size = Math.round(Math.min(innerWidth, innerHeight) * (devicePixelRatio || 1));
+      if (pv.width !== size) { pv.width = pv.height = size; }
+      try { DFace.renderPreview(cfg, pv, { ss: 1 }); send({ type: 'preview', ok: true }); }
+      catch (e) { send({ type: 'error', message: String(e && e.stack || e) }); }
+      busy = false; if (pending) preview(pending);
+    });
+  }
+  function exportFace(json, title) {
+    setTimeout(() => {
+      try { const r = DFace.exportFace(JSON.parse(json), { ss: 3, title }); send({ type: 'export', xml: r.xml, files: r.files }); }
+      catch (e) { send({ type: 'error', message: String(e && e.stack || e) }); }
+    }, 30);
+  }
+  window.addEventListener('resize', () => { if (window.__cfg) preview(window.__cfg); });
+  document.fonts.ready.then(() => send({ type: 'ready' }));
+</script></body></html>

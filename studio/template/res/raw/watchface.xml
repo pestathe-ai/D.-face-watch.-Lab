@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- segnaposto: l'app D. Face Studio sostituisce questo file -->
+<WatchFace width="466" height="466" clipShape="CIRCLE">
+  <Metadata key="CLOCK_TYPE" value="ANALOG"/>
+  <Scene backgroundColor="#ff000000">
+    <PartImage x="0" y="0" width="466" height="466" name="bg">
+      <Image resource="bg"/>
+    </PartImage>
+  </Scene>
+</WatchFace>

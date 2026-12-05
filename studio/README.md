@@ -1,0 +1,28 @@
+# D. Face Studio
+
+App Android per creare da soli i quadranti analogici per Wear OS (OnePlus Watch 3 e altri orologi con Wear OS 4 o successivo). Un'app Dom Studio.
+
+## Come si usa
+1. Scegli un **modello di partenza** dal pulsante ✨ in alto, oppure parti dal quadrante blu e acciaio.
+2. Cambia i componenti nelle sezioni **Quadrante, Ghiera, Indici, Lancette, Contatori**: l'anteprima si aggiorna subito.
+3. Premi **Crea quadrante**, scegli nome e posto (1, 2 o 3), poi **Condividi** il file con Wear Installer 2 o Bugjaeger per installarlo sull'orologio.
+4. Sull'orologio il quadrante si chiama "D. Face Mio 1" (o 2, 3).
+
+## Novità v0.1
+- Modalità guidata con libreria di componenti originali negli stili classici: 8 colori di quadrante e 4 finiture (guilloché, soleil, opalino, granulato); ghiere con data, 24 ore, minuti o nessuna; indici a barre, numeri arabi, romani o punti; lancette a foglia, spada, bastone o dauphine; secondi con coda a luna, cerchio o classici; finiture in acciaio, oro o oro rosa.
+- Contatori in quattro posizioni: fase lunare reale, batteria, passi, giorno della settimana, data; laterali a ventaglio o rotondi.
+- Anteprima dal vivo con la stessa resa realistica del quadrante finale.
+- Il file del quadrante viene creato e firmato **sul telefono**, senza internet: la chiave di firma si crea al primo utilizzo e resta sul telefono.
+- Tre posti: puoi tenere fino a tre quadranti tuoi installati insieme.
+
+## Come è fatto
+- `assets/renderer/`: motore di disegno (JavaScript su canvas) usato sia per l'anteprima sia per i livelli del quadrante e il `watchface.xml` (Watch Face Format v1).
+- `template/`: modello di quadrante con i posti per le immagini; GitHub Actions lo compila con aapt2 in tre varianti.
+- `lib/apk/`: riscrittura dell'archivio e firma APK v2 in Dart.
+- In CI: il motore viene provato in Chromium su quattro configurazioni, gli XML passano il validatore ufficiale di Google, i quadranti creati con il codice dell'app passano `apksigner verify`.
+
+## Limiti
+- La **modalità libera** (spostare e ridimensionare i pezzi a mano) arriverà nella prossima versione.
+- I componenti sono originali e ispirati agli stili classici dell'orologeria: non ci sono loghi né design di marchi esistenti.
+- Il nome visibile sull'orologio è "D. Face Mio 1/2/3".
+- Per installare serve ancora Wear Installer 2 (o un'app simile) con il debug wireless dell'orologio.
