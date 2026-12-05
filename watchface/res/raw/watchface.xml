@@ -43,14 +43,14 @@
       <MinuteHand resource="minute_sh" x="220" y="79" width="30" height="176" pivotX="0.5" pivotY="0.892">
         <Variant mode="AMBIENT" target="alpha" value="0"/>
       </MinuteHand>
-      <SecondHand resource="second_sh" x="220" y="63" width="32" height="233" pivotX="0.5" pivotY="0.7554">
+      <SecondHand resource="second_sh" x="219" y="63" width="34" height="230" pivotX="0.5" pivotY="0.7652">
         <Variant mode="AMBIENT" target="alpha" value="0"/><Sweep frequency="15"/>
       </SecondHand>
     </AnalogClock>
     <AnalogClock x="0" y="0" width="466" height="466" pivotX="0.5" pivotY="0.5">
       <HourHand resource="hour" x="226" y="127" width="14" height="124" pivotX="0.5" pivotY="0.8548"/>
       <MinuteHand resource="minute" x="225" y="77" width="16" height="174" pivotX="0.5" pivotY="0.8966"/>
-      <SecondHand resource="second" x="224" y="61" width="18" height="223" pivotX="0.5" pivotY="0.7713">
+      <SecondHand resource="second" x="222" y="61" width="22" height="222" pivotX="0.5" pivotY="0.7748">
         <Variant mode="AMBIENT" target="alpha" value="0"/><Sweep frequency="15"/>
       </SecondHand>
     </AnalogClock>

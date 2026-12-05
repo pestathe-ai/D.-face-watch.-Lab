@@ -2,7 +2,7 @@
 
 Quadrante analogico per Wear OS (OnePlus Watch 3 e altri orologi con Wear OS 4 o successivo), nel formato ufficiale Watch Face Format.
 
-![anteprima](design/anteprima-v6.png)
+![anteprima](design/anteprima-v7.png)
 
 ## Cosa mostra
 - Ore, minuti e secondi, con la lancetta dei secondi a scorrimento continuo.

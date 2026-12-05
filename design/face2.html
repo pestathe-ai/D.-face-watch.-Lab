@@ -125,10 +125,13 @@ function dial() {
   x.restore();
   // scala dei minuti, ben marcata
   x.save(); x.translate(C, C);
-  for (let i = 0; i < 60; i++) {
-    x.save(); x.rotate(rad(i * 6));
+  ring(0, 0, DIAL_R - 3, 1, NAVY_D);
+  for (let i = 0; i < 300; i++) {
+    x.save(); x.rotate(rad(i * 1.2));
     x.fillStyle = NAVY_D;
-    if (i % 5) x.fillRect(-.75, -DIAL_R + 3, 1.5, 7); else x.fillRect(-1.4, -DIAL_R + 3, 2.8, 12);
+    if (i % 25 === 0) x.fillRect(-1.5, -DIAL_R + 3, 3, 14);
+    else if (i % 5 === 0) x.fillRect(-.9, -DIAL_R + 3, 1.8, 10);
+    else x.fillRect(-.5, -DIAL_R + 3, 1, 6);
     x.restore();
   }
   x.restore();
@@ -140,10 +143,11 @@ function baton(angle) {
   const shape = () => { x.beginPath(); x.moveTo(-w / 2, top); x.lineTo(w / 2, top); x.lineTo(w / 2 - 1.6, top + h); x.lineTo(-w / 2 + 1.6, top + h); x.closePath(); };
   sh(4, 2, 3, .45); shape(); x.fillStyle = NAVY; x.fill(); nosh();
   const f = x.createLinearGradient(-w / 2, 0, w / 2, 0);
-  f.addColorStop(0, '#5585dc'); f.addColorStop(.49, '#2a54a6'); f.addColorStop(.51, '#0c2257'); f.addColorStop(1, '#16326b');
+  f.addColorStop(0, '#6f9cf0'); f.addColorStop(.47, '#2f62cc'); f.addColorStop(.53, '#143b94'); f.addColorStop(1, '#1d4aa8');
   shape(); x.fillStyle = f; x.fill();
+  const hl = x.createLinearGradient(0, top, 0, top + h); hl.addColorStop(0, 'rgba(255,255,255,.35)'); hl.addColorStop(.25, 'rgba(255,255,255,0)');
+  shape(); x.fillStyle = hl; x.fill();
   x.lineWidth = .9; x.strokeStyle = steelLin(-w / 2, top, w / 2, top + h); x.stroke();
-  x.fillStyle = '#fdfdf9'; rr(-1.9, top + 5, 3.8, h - 11, 1.5); x.fill();
   x.restore();
 }
 function indices() { [30, 60, 120, 150, 210, 240, 300, 330].forEach(baton); }
@@ -283,10 +287,12 @@ function secondsPlain() {
   x.save(); x.translate(C, C);
   const sm = window.__shadowMode, col = sm ? '#000' : NAVY;
   x.fillStyle = col;
-  x.beginPath(); x.moveTo(-1.6, 44); x.lineTo(-.75, -SEC.len); x.lineTo(.75, -SEC.len); x.lineTo(1.6, 44); x.closePath(); x.fill();
-  disc(0, 44, 6.5, col); disc(0, -140, 4.6, col);
+  x.beginPath(); x.moveTo(-1.8, 34); x.lineTo(-.75, -SEC.len); x.lineTo(.75, -SEC.len); x.lineTo(1.8, 34); x.closePath(); x.fill();
+  const moonTail = () => { x.beginPath(); x.arc(0, 44, 10, rad(32.5), rad(147.5), true); x.arc(0, 50.5, 8.5, rad(187.6), rad(352.4), false); x.closePath(); };
+  moonTail(); x.fillStyle = col; x.fill(); disc(0, -140, 4.6, col);
   if (sm) { disc(0, 0, 8.5, '#000'); x.restore(); return; }
-  disc(0, -140, 2.8, '#fdfdf9'); disc(0, 44, 3.4, '#fdfdf9');
+  moonTail(); x.lineWidth = .6; x.strokeStyle = steelLin(-10, 34, 10, 54); x.stroke();
+  disc(0, -140, 2.8, '#fdfdf9');
   dome(0, 0, 8.5);
   x.restore();
 }
