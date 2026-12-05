@@ -1,0 +1,78 @@
+name: Build watch face APK
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Validate watchface.xml with the official WFF validator
+        run: |
+          set -o pipefail
+          git clone -q --depth 1 https://github.com/google/watchface /tmp/wff
+          V=/tmp/wff/third_party/wff/specification/validator
+          mkdir -p /tmp/wffv
+          CP="$(ls $V/libs/*.jar | tr '\n' ':')"
+          javac -d /tmp/wffv -cp "$CP" $(find $V/src/main/java -name '*.java')
+          (cd $V/../documents && zip -qr /tmp/wffv/docs.zip .)
+          java -cp "/tmp/wffv:$CP" com.samsung.watchface.DWFValidationApplication 1 watchface/res/raw/watchface.xml 2>&1 | tee v.log || true
+          if ! grep -q "PASSED" v.log; then
+            echo "::error title=validator::$(grep -v -e JAVA_TOOL -e _JAVA_OPTIONS v.log | tail -30 | sed 's/%/%25/g' | awk 'BEGIN{ORS="%0A"} {print}')"; exit 1
+          fi
+
+      - name: Restore signing key
+        uses: actions/cache@v4
+        with:
+          path: ~/.wf-signing
+          key: wf-signing-key-v1
+
+      - name: Create signing key if missing
+        run: |
+          mkdir -p ~/.wf-signing
+          if [ ! -f ~/.wf-signing/app.jks ]; then
+            openssl rand -hex 16 > ~/.wf-signing/pw
+            keytool -genkeypair -keystore ~/.wf-signing/app.jks -alias app -keyalg RSA -keysize 2048 -validity 10000 \
+              -dname "CN=D. Face Watch Lab, C=IT" -storepass "$(cat ~/.wf-signing/pw)" -keypass "$(cat ~/.wf-signing/pw)"
+          fi
+
+      - name: Build and sign APK
+        run: |
+          set -o pipefail
+          BT=$(ls -d $ANDROID_HOME/build-tools/*/ | sort -V | tail -1)
+          JAR=$(ls -d $ANDROID_HOME/platforms/android-*/ | sort -V | tail -1)android.jar
+          echo "build-tools: $BT  platform: $JAR"
+          mkdir -p build
+          VC=${{ github.run_number }}
+          run() { if ! "$@" 2>&1 | tee x.log; then echo "::error title=$1::$(tail -30 x.log | sed 's/%/%25/g' | awk 'BEGIN{ORS="%0A"} {print}')"; exit 1; fi; }
+          run ${BT}aapt2 compile --dir watchface/res -o build/res.zip
+          run ${BT}aapt2 link -o build/unsigned.apk -I "$JAR" --manifest watchface/AndroidManifest.xml \
+            --min-sdk-version 33 --target-sdk-version 34 --version-code $VC --version-name 1.0.$VC build/res.zip
+          run ${BT}zipalign -f -p 4 build/unsigned.apk build/aligned.apk
+          PW=$(cat ~/.wf-signing/pw)
+          run ${BT}apksigner sign --ks ~/.wf-signing/app.jks --ks-key-alias app --ks-pass pass:$PW --key-pass pass:$PW \
+            --out build/D-Face-Blu-Acciaio.apk build/aligned.apk
+          run ${BT}apksigner verify --verbose build/D-Face-Blu-Acciaio.apk
+          ${BT}aapt2 dump badging build/D-Face-Blu-Acciaio.apk | head -5
+          ls -la build
+
+      - uses: softprops/action-gh-release@v2
+        with:
+          tag_name: build-${{ github.run_number }}
+          name: D. Face Blu Acciaio - build ${{ github.run_number }}
+          files: build/D-Face-Blu-Acciaio.apk
+          body: |
+            Quadrante per Wear OS (OnePlus Watch 3 e altri orologi con Wear OS 4 o successivo).
+            Scarica `D-Face-Blu-Acciaio.apk` e installalo sull'orologio con Wear Installer 2 o Bugjaeger.
