@@ -6,7 +6,9 @@
 const P = Object.assign({ h: 10, m: 9, s: 36, batt: 78, moon: 0.95, steps: 6240, dow: 5, date: 5, layer: 'all' },
   JSON.parse(decodeURIComponent(location.hash.slice(1) || '%7B%7D')));
 if (!location.hash.includes('moon')) { const syn = 29.530588853, ref = Date.UTC(2000, 0, 6, 18, 14); P.moon = (((Date.UTC(2026, 11, 5) - ref) / 864e5) % syn) / syn; }
-const cv = document.getElementById('c'), x = cv.getContext('2d');
+const cv = document.getElementById('c'), DPR = window.devicePixelRatio || 1;
+cv.width = cv.height = 466 * DPR; cv.style.width = cv.style.height = '466px';
+const x = cv.getContext('2d'); x.scale(DPR, DPR); x.imageSmoothingQuality = 'high';
 const S = 466, C = S / 2, rad = d => d * Math.PI / 180;
 const NAVY = '#16326b', NAVY_D = '#0a1d45', NAVY_L = '#2f5bb0';
 const FONT = 'Inter, Roboto, sans-serif';
@@ -56,7 +58,7 @@ function rehaut() {
     const big = d === 1 || d % 5 === 0;
     x.fillStyle = big ? '#fff' : 'rgba(255,255,255,.55)';
     if (big) {
-      x.font = `600 11px ${FONT}`;
+      x.font = `700 12px ${FONT}`;
       x.translate(0, -198);
       const ang = (d - 1) * 360 / 31; if (ang > 95 && ang < 265) x.rotate(Math.PI);
       x.fillText(String(d), 0, 0);
@@ -88,7 +90,7 @@ function dial() {
   x.save(); x.translate(C, C);
   for (let i = 0; i < 60; i++) {
     x.save(); x.rotate(rad(i * 6));
-    x.fillStyle = i % 5 ? '#55607a' : NAVY;
+    x.fillStyle = i % 5 ? '#3b4762' : NAVY_D;
     x.fillRect(i % 5 ? -.6 : -1.1, -186, i % 5 ? 1.2 : 2.2, i % 5 ? 6 : 10);
     x.restore();
   }
@@ -103,7 +105,7 @@ function baton(angle, dx = 0) {
   x.fillStyle = NAVY; x.fill(); nosh();
   const f = x.createLinearGradient(dx - w / 2, 0, dx + w / 2, 0);
   f.addColorStop(0, '#4a78cf'); f.addColorStop(.49, '#2a54a6'); f.addColorStop(.51, '#0f2659'); f.addColorStop(1, '#16326b');
-  x.fillStyle = f; x.fill();
+  x.fillStyle = f; x.fill(); x.lineWidth = .7; x.strokeStyle = 'rgba(4,14,38,.9)'; x.stroke();
   x.fillStyle = '#fbfbf8'; rr(dx - 1.8, top + 5, 3.6, h - 11, 1.5); x.fill();
   x.restore();
 }
@@ -126,15 +128,15 @@ function counter(cx, cy, r, ticks, labels, frac, sweep0, sweep, title) {
     if (sweep === 360 && i === ticks) break;
     const a = sweep0 + sweep * i / ticks;
     x.save(); x.rotate(rad(a)); const major = i % (ticks / (labels.length - (sweep === 360 ? 0 : 1))) === 0;
-    x.fillStyle = major ? '#fff' : 'rgba(255,255,255,.6)';
+    x.fillStyle = major ? '#fff' : 'rgba(255,255,255,.8)';
     x.fillRect(-.6, -r + 3, 1.2, major ? 7 : 4); x.restore();
   }
-  x.font = `600 10.5px ${FONT}`; x.fillStyle = '#fff';
+  x.font = `700 12px ${FONT}`; x.fillStyle = '#fff';
   labels.forEach((t, i) => {
     const a = rad(sweep0 + sweep * i / (labels.length - (sweep === 360 ? 0 : 1)));
     x.fillText(t, Math.sin(a) * (r - 19), -Math.cos(a) * (r - 19));
   });
-  x.font = `600 8.5px ${FONT}`; x.fillStyle = 'rgba(255,255,255,.75)'; x.letterSpacing = '1px';
+  x.font = `700 9.5px ${FONT}`; x.fillStyle = 'rgba(255,255,255,.9)'; x.letterSpacing = '1px';
   x.fillText(title, 0, sweep === 360 ? 9 : 31); x.letterSpacing = '0px';
   x.rotate(rad(sweep0 + sweep * frac));
   sh(3, 1.5, 2.5, .5);
@@ -150,7 +152,7 @@ function dayFan() {
   const a0 = 90 - 48, a1 = 90 + 48;
   x.save(); x.translate(px, py);
   x.beginPath(); x.arc(0, 0, r, rad(a0 - 90), rad(a1 - 90)); x.lineWidth = 1.2; x.strokeStyle = NAVY; x.stroke();
-  x.textAlign = 'center'; x.textBaseline = 'middle'; x.font = `700 11px ${FONT}`;
+  x.textAlign = 'center'; x.textBaseline = 'middle'; x.font = `800 12.5px ${FONT}`;
   days.forEach((d, i) => {
     const a = rad(a0 + (a1 - a0) * i / 6);
     x.fillStyle = i >= 5 ? '#b23a3a' : NAVY;
@@ -192,7 +194,7 @@ function moonphase(cx, cy) {
   x.fillStyle = ins; x.fillRect(cx - W, cy - W, 2 * W, W);
   x.restore();
   ap(); x.lineWidth = 3; x.strokeStyle = steelLin(cx - W, cy - W, cx + W, cy); x.stroke(); ap(); x.lineWidth = .8; x.strokeStyle = 'rgba(255,255,255,.8)'; x.stroke();
-  x.textAlign = 'center'; x.font = `600 8.5px ${FONT}`; x.fillStyle = NAVY; x.letterSpacing = '2px';
+  x.textAlign = 'center'; x.font = `700 9.5px ${FONT}`; x.fillStyle = NAVY_D; x.letterSpacing = '2.5px';
   x.fillText('FASE LUNARE', cx, cy + 12); x.letterSpacing = '0px';
 }
 function battFan() {
@@ -200,7 +202,7 @@ function battFan() {
   x.save(); x.translate(px, py);
   x.beginPath(); x.arc(0, 0, r, rad(a1 - 90), rad(a0 - 90)); x.lineWidth = 1.2; x.strokeStyle = NAVY; x.stroke();
   x.beginPath(); x.arc(0, 0, r - 4, rad(a0 - 90 - 19.2), rad(a0 - 90)); x.lineWidth = 3; x.strokeStyle = '#b23a3a'; x.stroke();
-  x.textAlign = 'center'; x.textBaseline = 'middle'; x.font = `700 10px ${FONT}`;
+  x.textAlign = 'center'; x.textBaseline = 'middle'; x.font = `800 11.5px ${FONT}`;
   for (let i = 0; i <= 10; i++) {
     const a = rad(a0 + (a1 - a0) * i / 10);
     x.fillStyle = NAVY; const L = i % 5 ? 4 : 8;
@@ -228,6 +230,7 @@ function hand(angle, len, w, lift) {
   const f = x.createLinearGradient(-w, 0, w, 0);
   f.addColorStop(0, '#5583d8'); f.addColorStop(.5, '#2a54a6'); f.addColorStop(.5, '#0d2456'); f.addColorStop(1, '#16326b');
   x.fillStyle = f; x.fillRect(-w, -len, 2 * w, len + 20); x.restore();
+  leaf(len, w); x.lineWidth = .8; x.strokeStyle = 'rgba(4,14,38,.95)'; x.stroke();
   x.save(); x.beginPath(); x.moveTo(0, -30);
   x.quadraticCurveTo(-w * .5, -len * .35, -w * .1, -len * .8); x.lineTo(0, -len * .84);
   x.lineTo(w * .1, -len * .8); x.quadraticCurveTo(w * .5, -len * .35, 0, -30); x.closePath();
