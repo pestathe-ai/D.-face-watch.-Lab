@@ -3,8 +3,9 @@
 <style>html,body{margin:0;background:#000}canvas{display:block}</style></head>
 <body><canvas id="c" width="466" height="466"></canvas>
 <script>
-const P = Object.assign({ h: 10, m: 9, s: 36, batt: 78, steps: 6240, dow: 5, date: 5, layer: 'all' },
+const P = Object.assign({ h: 10, m: 9, s: 36, batt: 78, moon: 0.95, steps: 6240, dow: 5, date: 5, layer: 'all' },
   JSON.parse(decodeURIComponent(location.hash.slice(1) || '%7B%7D')));
+if (!location.hash.includes('moon')) { const syn = 29.530588853, ref = Date.UTC(2000, 0, 6, 18, 14); P.moon = (((Date.UTC(2026, 11, 5) - ref) / 864e5) % syn) / syn; }
 const cv = document.getElementById('c'), x = cv.getContext('2d');
 const S = 466, C = S / 2, rad = d => d * Math.PI / 180;
 const NAVY = '#16326b', NAVY_D = '#0a1d45', NAVY_L = '#2f5bb0';
@@ -31,6 +32,9 @@ function caseRing() {
   for (let i = 0; i < 360; i++) {
     x.save(); x.translate(C, C); x.rotate(rad(i)); x.fillStyle = i % 2 ? 'rgba(255,255,255,.12)' : 'rgba(0,0,0,.06)';
     x.fillRect(-.5, -232, 1, 24); x.restore();
+  }
+  for (let i = 0; i < 120; i++) {
+    x.save(); x.translate(C, C); x.rotate(rad(i * 3)); x.fillStyle = 'rgba(30,40,55,.28)'; x.fillRect(-.9, -231, 1.8, 9); x.fillStyle = 'rgba(255,255,255,.55)'; x.fillRect(.9, -231, .8, 9); x.restore();
   }
   const sd = x.createRadialGradient(C, C, 200, C, C, 232);
   sd.addColorStop(0, 'rgba(0,0,0,.35)'); sd.addColorStop(.25, 'rgba(0,0,0,0)'); sd.addColorStop(.9, 'rgba(0,0,0,0)'); sd.addColorStop(1, 'rgba(0,0,0,.4)');
@@ -71,6 +75,13 @@ function dial() {
   x.fillStyle = g; x.fillRect(0, 0, S, S);
   let seed = 11; const rn = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
   for (let i = 0; i < 14000; i++) { x.fillStyle = rn() > .5 ? 'rgba(255,255,255,.35)' : 'rgba(90,100,120,.05)'; x.fillRect(rn() * S, rn() * S, .8, .8); }
+  x.lineWidth = .7;
+  for (let k = 14; k < 150; k += 3.2) {
+    x.beginPath();
+    for (let t = 0; t <= 360; t += 2) { const a = rad(t), rr2 = k + 1.6 * Math.sin(a * 18 + k * .12); x.lineTo(C + rr2 * Math.cos(a), C + rr2 * Math.sin(a)); }
+    x.strokeStyle = 'rgba(80,95,125,.10)'; x.stroke();
+  }
+  ring(C, C, 152, 1, 'rgba(22,50,107,.35)'); ring(C, C, 155, .6, 'rgba(22,50,107,.25)');
   const ed = x.createRadialGradient(C, C, R - 22, C, C, R); ed.addColorStop(0, 'rgba(0,0,0,0)'); ed.addColorStop(1, 'rgba(10,25,60,.28)');
   x.fillStyle = ed; x.fillRect(0, 0, S, S);
   x.restore();
@@ -98,7 +109,7 @@ function baton(angle, dx = 0) {
 }
 function indices() {
   [30, 60, 120, 150, 210, 240, 300, 330].forEach(a => baton(a));
-  baton(270, -8); baton(270, 8);
+
 }
 
 function counter(cx, cy, r, ticks, labels, frac, sweep0, sweep, title) {
@@ -154,6 +165,55 @@ function dayFan() {
   x.restore();
 }
 
+function moonphase(cx, cy) {
+  const W = 58;
+  const ap = () => { x.beginPath(); x.moveTo(cx - W, cy); x.arc(cx, cy, W, Math.PI, 0); x.arc(cx + W / 2, cy, W / 2, 0, Math.PI, true); x.arc(cx - W / 2, cy, W / 2, 0, Math.PI, true); x.closePath(); };
+  sh(5, 1.5, 2.5, .35); ap(); x.lineWidth = 6; x.strokeStyle = steelLin(cx - W, cy - W, cx + W, cy); x.stroke(); nosh();
+  x.save(); ap(); x.clip();
+  const dcx = cx, dcy = cy + 8;
+  const sky = x.createRadialGradient(cx, cy - 20, 5, cx, cy, W); sky.addColorStop(0, NAVY_L); sky.addColorStop(1, NAVY_D);
+  x.fillStyle = sky; x.fillRect(cx - W, cy - W, 2 * W, W + 2);
+  let sd = 5; const rn = () => (sd = (sd * 16807) % 2147483647) / 2147483647;
+  for (let i = 0; i < 60; i++) {
+    const a = rn() * 2 * Math.PI, r = 8 + rn() * 60, px = dcx + r * Math.cos(a), py = dcy + r * Math.sin(a), sz = .5 + rn() * 1.6;
+    x.fillStyle = `rgba(255,236,180,${.5 + rn() * .5})`; x.beginPath();
+    for (let k = 0; k < 8; k++) { const q = k % 2 ? sz * .4 : sz * 1.8, an = k * Math.PI / 4; x.lineTo(px + q * Math.cos(an), py + q * Math.sin(an)); }
+    x.fill();
+  }
+  const ang = rad((P.moon - 0.5) * 360);
+  [0, Math.PI].forEach(o => {
+    const a = ang + o - Math.PI / 2, mx = dcx + 36 * Math.cos(a), my = dcy + 36 * Math.sin(a), mr = 19;
+    const mg = x.createRadialGradient(mx - 7, my - 7, 2, mx, my, mr);
+    mg.addColorStop(0, '#fff3cf'); mg.addColorStop(.55, '#e6c26c'); mg.addColorStop(1, '#a07a2c');
+    disc(mx, my, mr, mg);
+    [[-6, -5, 4], [6, 3, 3], [-3, 8, 2.4], [8, -7, 2], [1, -1, 1.6]].forEach(([a2, b, r2]) => disc(mx + a2, my + b, r2, 'rgba(140,100,35,.28)'));
+  });
+  const ins = x.createLinearGradient(cx, cy - W, cx, cy); ins.addColorStop(0, 'rgba(0,0,0,.45)'); ins.addColorStop(.3, 'rgba(0,0,0,0)');
+  x.fillStyle = ins; x.fillRect(cx - W, cy - W, 2 * W, W);
+  x.restore();
+  ap(); x.lineWidth = 3; x.strokeStyle = steelLin(cx - W, cy - W, cx + W, cy); x.stroke(); ap(); x.lineWidth = .8; x.strokeStyle = 'rgba(255,255,255,.8)'; x.stroke();
+  x.textAlign = 'center'; x.font = `600 8.5px ${FONT}`; x.fillStyle = NAVY; x.letterSpacing = '2px';
+  x.fillText('FASE LUNARE', cx, cy + 12); x.letterSpacing = '0px';
+}
+function battFan() {
+  const px = C - 92, py = C, r = 62, a0 = 270 + 48, a1 = 270 - 48;
+  x.save(); x.translate(px, py);
+  x.beginPath(); x.arc(0, 0, r, rad(a1 - 90), rad(a0 - 90)); x.lineWidth = 1.2; x.strokeStyle = NAVY; x.stroke();
+  x.beginPath(); x.arc(0, 0, r - 4, rad(a0 - 90 - 19.2), rad(a0 - 90)); x.lineWidth = 3; x.strokeStyle = '#b23a3a'; x.stroke();
+  x.textAlign = 'center'; x.textBaseline = 'middle'; x.font = `700 10px ${FONT}`;
+  for (let i = 0; i <= 10; i++) {
+    const a = rad(a0 + (a1 - a0) * i / 10);
+    x.fillStyle = NAVY; const L = i % 5 ? 4 : 8;
+    x.save(); x.rotate(a); x.fillRect(-.6, -r + 1, 1.2, L); x.restore();
+    if (i % 5 === 0) x.fillText(String(i * 10), Math.sin(a) * (r + 12), -Math.cos(a) * (r + 12));
+  }
+  x.rotate(rad(a0 + (a1 - a0) * P.batt / 100));
+  sh(3, 1.5, 2.5, .45);
+  x.beginPath(); x.moveTo(-2.2, 8); x.lineTo(-1, -r + 4); x.lineTo(0, -r); x.lineTo(1, -r + 4); x.lineTo(2.2, 8); x.closePath();
+  x.fillStyle = NAVY; x.fill();
+  disc(0, 0, 4.5, steelLin(-4, -4, 4, 4)); nosh();
+  x.restore();
+}
 function leaf(len, w) {
   x.beginPath(); x.moveTo(0, 18);
   x.quadraticCurveTo(-w * 1.1, -len * .25, -w * .2, -len * .92); x.lineTo(0, -len);
@@ -208,7 +268,7 @@ function glass() {
 
 function draw() {
   caseRing(); rehaut(); dial(); indices();
-  counter(C, C - 84, 46, 20, ['0', '50', '100'], P.batt / 100, -120, 240, 'BATTERIA');
+  moonphase(C, C - 70); battFan();
   counter(C, C + 84, 50, 50, ['0', '2', '4', '6', '8'], (P.steps % 10000) / 10000, 0, 360, 'PASSI');
   dayFan();
   if (P.layer === 'all') {
