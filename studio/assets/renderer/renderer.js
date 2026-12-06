@@ -306,6 +306,24 @@
     x.restore();
   }
   const ROMAN = ['XII', 'I', 'II', 'III', 'IIII', 'V', 'VI', 'VII', 'VIII', 'IX', 'X', 'XI'];
+  // indici sagomati: arrow (freccia), trapezio, doppia barra, diamante
+  function indexShape(angle, kind, shape) {
+    x.save(); x.translate(C, C); x.rotate(rad(angle));
+    const top = -DIAL_R + 21;
+    const path = () => {
+      x.beginPath();
+      if (shape === 'arrowhead') { x.moveTo(0, top + 30); x.lineTo(-8, top); x.lineTo(8, top); }
+      else if (shape === 'trapeze') { x.moveTo(-7.5, top); x.lineTo(7.5, top); x.lineTo(4, top + 34); x.lineTo(-4, top + 34); }
+      else if (shape === 'diamond') { x.moveTo(0, top); x.lineTo(6, top + 16); x.lineTo(0, top + 32); x.lineTo(-6, top + 16); }
+      else { x.rect(-7, top, 5, 34); x.rect(2, top, 5, 34); }
+      x.closePath();
+    };
+    sh(4, 2, 3, .5); path(); x.fillStyle = materialFlat(kind); x.fill(); nosh();
+    path(); x.fillStyle = kind === 'metal' ? metalLin(-8, top, 8, top + 34) : kind === 'lume' ? '#f4f2ea' : material(kind, 0, top, 0, top + 34, -1); x.fill();
+    if (kind !== 'lume') { x.save(); path(); x.clip(); x.fillStyle = 'rgba(0,0,0,.25)'; x.fillRect(0, top, 10, 40); x.restore(); }
+    path(); x.lineWidth = 1; x.strokeStyle = metalLin(-8, top, 8, top + 34); x.stroke();
+    x.restore();
+  }
   function indices() {
     const st = cfg.indices.style, kind = cfg.indices.color; if (st === 'none') return;
     const occ = occupiedHours();
@@ -316,6 +334,7 @@
       else if (st === 'dots') { if (h === 0) { indexBaton(-4, kind); indexBaton(4, kind); } else indexDot(a, kind); }
       else if (st === 'arabic') numeral(String(h === 0 ? 12 : h), a, false, kind);
       else if (st === 'roman') numeral(ROMAN[h], a, true, kind);
+      else if (['arrowhead', 'trapeze', 'diamond', 'double'].includes(st)) indexShape(a, kind, st);
       else if (st === 'pilot') { if (h === 0) pilotTriangle(kind); else numeral(String(h), a, false, kind); }
     }
   }
@@ -462,6 +481,36 @@
     if (style === 'sword') { x.moveTo(-w * .55, 20); x.lineTo(-w * .7, -len * .78); x.lineTo(0, -len); x.lineTo(w * .7, -len * .78); x.lineTo(w * .55, 20); }
     else if (style === 'baton') { x.moveTo(-w * .45, 20); x.lineTo(-w * .45, -len + w * .45); x.arc(0, -len + w * .45, w * .45, Math.PI, 0); x.lineTo(w * .45, 20); }
     else if (style === 'dauphine') { x.moveTo(0, 22); x.lineTo(-w * .75, 0); x.lineTo(0, -len); x.lineTo(w * .75, 0); }
+    else if (style === 'breguet') {
+      // asta sottile, anello vuoto ("pomme") e punta
+      const cy = -len * .74, R = w * 1.05, r = w * .55, t = w * .22;
+      x.moveTo(-t * 1.6, 20); x.lineTo(-t, cy + R - 1); x.lineTo(t, cy + R - 1); x.lineTo(t * 1.6, 20); x.closePath();
+      x.moveTo(R, cy); x.arc(0, cy, R, 0, 2 * Math.PI, false); x.moveTo(r, cy); x.arc(0, cy, r, 0, 2 * Math.PI, true);
+      x.moveTo(-t * 1.4, cy - R + 1); x.lineTo(0, -len); x.lineTo(t * 1.4, cy - R + 1);
+    }
+    else if (style === 'syringe') {
+      // asta larga che finisce in un ago sottile
+      x.moveTo(-w * .42, 20); x.lineTo(-w * .42, -len * .66); x.lineTo(-w * .14, -len * .7); x.lineTo(-w * .1, -len); x.lineTo(w * .1, -len); x.lineTo(w * .14, -len * .7); x.lineTo(w * .42, -len * .66); x.lineTo(w * .42, 20);
+    }
+    else if (style === 'alpha') {
+      // affusolata, più larga a un terzo e appuntita
+      x.moveTo(-w * .2, 20); x.lineTo(-w * .62, -len * .3); x.lineTo(0, -len); x.lineTo(w * .62, -len * .3); x.lineTo(w * .2, 20);
+    }
+    else if (style === 'arrow') {
+      // asta con punta a freccia
+      const hb = -len * .8;
+      x.moveTo(-w * .3, 20); x.lineTo(-w * .3, hb); x.lineTo(-w * .95, hb + w * .2); x.lineTo(0, -len); x.lineTo(w * .95, hb + w * .2); x.lineTo(w * .3, hb); x.lineTo(w * .3, 20);
+    }
+    else if (style === 'cathedral') {
+      // spada con finestra a goccia e punta lavorata
+      x.moveTo(-w * .3, 20); x.lineTo(-w * .3, -len * .45);
+      x.bezierCurveTo(-w * 1.2, -len * .52, -w * 1.1, -len * .7, -w * .25, -len * .78);
+      x.lineTo(0, -len); x.lineTo(w * .25, -len * .78);
+      x.bezierCurveTo(w * 1.1, -len * .7, w * 1.2, -len * .52, w * .3, -len * .45);
+      x.lineTo(w * .3, 20); x.closePath();
+      x.moveTo(0, -len * .5); x.bezierCurveTo(w * .55, -len * .55, w * .5, -len * .66, 0, -len * .72);
+      x.bezierCurveTo(-w * .5, -len * .66, -w * .55, -len * .55, 0, -len * .5);
+    }
     else { x.moveTo(0, 18); x.quadraticCurveTo(-w * 1.1, -len * .25, -w * .2, -len * .92); x.lineTo(0, -len); x.lineTo(w * .2, -len * .92); x.quadraticCurveTo(w * 1.1, -len * .25, 0, 18); }
     x.closePath();
   }
@@ -469,16 +518,17 @@
     x.beginPath();
     if (style === 'sword') { x.moveTo(-w * .28, -26); x.lineTo(-w * .38, -len * .76); x.lineTo(0, -len * .9); x.lineTo(w * .38, -len * .76); x.lineTo(w * .28, -26); }
     else if (style === 'baton') { x.rect(-w * .2, -len + w * 1.2, w * .4, len - w * 1.2 - 26); }
-    else if (style === 'dauphine') { return false; }
+    else if (['dauphine', 'breguet', 'syringe', 'arrow', 'cathedral'].includes(style)) { return false; }
+    else if (style === 'alpha') { x.moveTo(-w * .12, -30); x.lineTo(-w * .32, -len * .32); x.lineTo(0, -len * .82); x.lineTo(w * .32, -len * .32); x.lineTo(w * .12, -30); }
     else { x.moveTo(0, -30); x.quadraticCurveTo(-w * .5, -len * .35, -w * .1, -len * .8); x.lineTo(0, -len * .84); x.lineTo(w * .1, -len * .8); x.quadraticCurveTo(w * .5, -len * .35, 0, -30); }
     x.closePath(); return true;
   }
   function mainHand(len, w) {
     const style = cfg.hands.style, kind = cfg.hands.color;
     x.save(); x.translate(C, C);
-    if (SHADOW_MODE) { handPath(style, len, w); x.fillStyle = '#000'; x.fill(); x.restore(); return; }
-    handPath(style, len, w); x.fillStyle = materialFlat(kind); x.fill();
-    x.save(); handPath(style, len, w); x.clip();
+    if (SHADOW_MODE) { handPath(style, len, w); x.fillStyle = '#000'; x.fill('evenodd'); x.restore(); return; }
+    handPath(style, len, w); x.fillStyle = materialFlat(kind); x.fill('evenodd');
+    x.save(); handPath(style, len, w); x.clip('evenodd');
     if (kind === 'metal') {
       x.fillStyle = metalLin(-w, -len, 0, 0); x.fillRect(-w, -len, w, len + 30);
       x.fillStyle = metalLin(w, 0, 0, -len); x.fillRect(0, -len, w, len + 30);

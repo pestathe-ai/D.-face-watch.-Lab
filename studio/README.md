@@ -8,6 +8,10 @@ App Android per creare da soli i quadranti analogici per Wear OS (OnePlus Watch 
 3. Premi **Crea quadrante**, scegli nome e posto (1, 2 o 3), poi **Condividi** il file con Wear Installer 2 o Bugjaeger per installarlo sull'orologio.
 4. Sull'orologio il quadrante si chiama "D. Face Mio 1" (o 2, 3).
 
+## Novità v0.3
+- Cinque nuove forme di lancette classiche: a mela, alpha, a siringa, a freccia, cattedrale.
+- Quattro nuove forme di indici: frecce, trapezi, losanghe, doppie barre.
+
 ## Novità v0.2
 - Il quadrante creato viene salvato in **Download → D Face Studio**, così Wear Installer 2 lo trova con la scelta del file.
 - La condivisione mostra più app.
