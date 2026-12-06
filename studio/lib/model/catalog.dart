@@ -60,6 +60,10 @@ final List<Section> sections = [
       Choice('sunray', 'Soleil'),
       Choice('opaline', 'Opalino'),
       Choice('grain', 'Granulato'),
+      Choice('clous', 'Clous de Paris'),
+      Choice('cotes', 'Côtes de Genève'),
+      Choice('fume', 'Fumé'),
+      Choice('sector', 'A settori'),
     ]),
     OptionGroup('track', 'Scala dei minuti', [
       Choice('fine', 'Fine'),

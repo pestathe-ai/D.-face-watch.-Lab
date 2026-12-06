@@ -269,9 +269,76 @@
       ring(C, C, 140, 1.1, D.light ? 'rgba(22,50,107,.4)' : 'rgba(255,255,255,.3)');
       ring(C, C, 143.5, .7, D.light ? 'rgba(22,50,107,.25)' : 'rgba(255,255,255,.2)');
     }
+    if (f === 'clous') clousDeParis(D);
+    else if (f === 'cotes') cotesDeGeneve(D);
+    else if (f === 'fume') fume(D);
+    else if (f === 'sector') sectors(D);
     const ed = x.createRadialGradient(C, C, DIAL_R - 20, C, C, DIAL_R); ed.addColorStop(0, 'rgba(0,0,0,0)'); ed.addColorStop(1, 'rgba(10,20,40,.25)');
     x.fillStyle = ed; x.fillRect(0, 0, S, S);
     x.restore();
+  }
+  // ---------- lavorazioni del quadrante ----------
+  // Clous de Paris: griglia di piccole piramidi, con le facce in luce e in ombra
+  function clousDeParis(D) {
+    const step = 8.5, hi = D.light ? 'rgba(255,255,255,.75)' : 'rgba(255,255,255,.22)', lo = D.light ? 'rgba(40,50,75,.22)' : 'rgba(0,0,0,.45)';
+    const mid1 = D.light ? 'rgba(255,255,255,.3)' : 'rgba(255,255,255,.08)', mid2 = D.light ? 'rgba(40,50,75,.1)' : 'rgba(0,0,0,.25)';
+    x.save(); x.translate(C, C); x.rotate(rad(45));
+    const n = Math.ceil(DIAL_R * 1.5 / step);
+    for (let i = -n; i < n; i++) for (let j = -n; j < n; j++) {
+      const x0 = i * step, y0 = j * step, cx = x0 + step / 2, cy = y0 + step / 2, g = .6;
+      const tri = (ax, ay, bx, by, col) => { x.beginPath(); x.moveTo(ax, ay); x.lineTo(bx, by); x.lineTo(cx, cy); x.closePath(); x.fillStyle = col; x.fill(); };
+      tri(x0 + g, y0 + g, x0 + step - g, y0 + g, hi);
+      tri(x0 + g, y0 + g, x0 + g, y0 + step - g, mid1);
+      tri(x0 + step - g, y0 + g, x0 + step - g, y0 + step - g, mid2);
+      tri(x0 + g, y0 + step - g, x0 + step - g, y0 + step - g, lo);
+    }
+    x.restore();
+  }
+  // Côtes de Genève: fasce parallele con riflesso curvo
+  function cotesDeGeneve(D) {
+    const w = 21;
+    x.save(); x.translate(C, C); x.rotate(rad(-20));
+    for (let k = -Math.ceil(DIAL_R / w) - 1; k <= Math.ceil(DIAL_R / w) + 1; k++) {
+      const x0 = k * w, g = x.createLinearGradient(x0, 0, x0 + w, 0);
+      if (D.light) { g.addColorStop(0, 'rgba(60,70,95,.22)'); g.addColorStop(.42, 'rgba(255,255,255,.7)'); g.addColorStop(.58, 'rgba(255,255,255,.45)'); g.addColorStop(1, 'rgba(60,70,95,.25)'); }
+      else { g.addColorStop(0, 'rgba(0,0,0,.45)'); g.addColorStop(.42, 'rgba(255,255,255,.2)'); g.addColorStop(.58, 'rgba(255,255,255,.1)'); g.addColorStop(1, 'rgba(0,0,0,.5)'); }
+      x.fillStyle = g; x.fillRect(x0, -DIAL_R - 10, w, 2 * DIAL_R + 20);
+      // riflesso ad arco tipico della lavorazione
+      for (let yy = -DIAL_R; yy < DIAL_R; yy += 15) {
+        x.beginPath(); x.ellipse(x0 + w / 2, yy, w * .45, 7, 0, Math.PI * 1.1, Math.PI * 1.9);
+        x.lineWidth = .8; x.strokeStyle = D.light ? 'rgba(255,255,255,.35)' : 'rgba(255,255,255,.07)'; x.stroke();
+      }
+    }
+    x.restore();
+  }
+  // Fumé: centro luminoso che sfuma fino quasi al nero sul bordo
+  function fume(D) {
+    const g = x.createRadialGradient(C - 20, C - 30, 10, C, C, DIAL_R);
+    g.addColorStop(0, 'rgba(255,255,255,.18)'); g.addColorStop(.45, 'rgba(0,0,0,0)'); g.addColorStop(.8, 'rgba(0,0,0,.45)'); g.addColorStop(1, 'rgba(0,0,0,.85)');
+    x.fillStyle = g; x.fillRect(0, 0, S, S);
+    const sun = x.createConicGradient(rad(-35), C, C);
+    for (let i = 0; i <= 8; i++) sun.addColorStop(i / 8, i % 2 ? 'rgba(255,255,255,.22)' : 'rgba(0,0,0,.12)');
+    x.fillStyle = sun; x.fillRect(0, 0, S, S);
+    x.save(); x.translate(C, C);
+    for (let i = 0; i < 720; i++) { x.rotate(rad(.5)); x.fillStyle = i % 3 ? 'rgba(255,255,255,.05)' : 'rgba(0,0,0,.05)'; x.fillRect(-.25, 6, .5, DIAL_R); }
+    x.restore();
+  }
+  // Settori: centro soleil, anello satinato circolare, bordo granulato
+  function sectors(D) {
+    const r1 = 82, r2 = 132;
+    x.save(); x.beginPath(); x.arc(C, C, r1, 0, 2 * Math.PI); x.clip();
+    const sun = x.createConicGradient(rad(-35), C, C);
+    for (let i = 0; i <= 8; i++) sun.addColorStop(i / 8, i % 2 ? 'rgba(255,255,255,.5)' : 'rgba(0,10,30,.2)');
+    x.fillStyle = sun; x.fillRect(0, 0, S, S); x.restore();
+    x.save(); x.beginPath(); x.arc(C, C, r2, 0, 2 * Math.PI); x.arc(C, C, r1, 0, 2 * Math.PI, true); x.clip();
+    for (let k = r1; k < r2; k += 1.1) ring(C, C, k, .6, (Math.round(k / 1.1)) % 2 ? 'rgba(255,255,255,.18)' : 'rgba(0,10,30,.08)');
+    const sh2 = x.createLinearGradient(C - r2, C - r2, C + r2, C + r2); sh2.addColorStop(0, 'rgba(255,255,255,.25)'); sh2.addColorStop(.5, 'rgba(0,0,0,.08)'); sh2.addColorStop(1, 'rgba(255,255,255,.15)');
+    x.fillStyle = sh2; x.fillRect(0, 0, S, S); x.restore();
+    x.save(); x.beginPath(); x.arc(C, C, DIAL_R, 0, 2 * Math.PI); x.arc(C, C, r2, 0, 2 * Math.PI, true); x.clip();
+    x.fillStyle = D.light ? 'rgba(20,30,55,.07)' : 'rgba(0,0,0,.2)'; x.fillRect(0, 0, S, S);
+    const rn = rng(31); for (let i = 0; i < 9000; i++) { x.fillStyle = rn() > .5 ? 'rgba(255,255,255,.35)' : 'rgba(20,30,50,.08)'; x.fillRect(rn() * S, rn() * S, .8, .8); }
+    x.restore();
+    for (const r of [r1, r2]) { ring(C, C, r, 1.2, D.light ? 'rgba(20,35,70,.45)' : 'rgba(255,255,255,.3)'); ring(C, C, r + 1.2, .6, 'rgba(255,255,255,.6)'); }
   }
   function track() {
     const t = cfg.track; if (t === 'none') return;
