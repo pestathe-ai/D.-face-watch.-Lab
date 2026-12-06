@@ -1,6 +1,7 @@
 import 'dart:convert';
 import 'dart:typed_data';
 
+import 'manifest_patch.dart';
 import 'signer.dart';
 import 'zip.dart';
 
@@ -13,11 +14,17 @@ Uint8List packageWatchFace({
   required Map<String, Uint8List> images,
   required SigningKey key,
   required Uint8List cert,
+  int? versionCode,
 }) {
   final out = <ZipEntry>[];
   final used = <String>{};
   for (final e in readZip(template)) {
     if (e.name.startsWith('META-INF/')) continue; // vecchie firme
+    if (e.name == 'AndroidManifest.xml') {
+      // versione sempre nuova, altrimenti l'orologio continua a mostrare il quadrante vecchio
+      out.add(ZipEntry(e.name, setVersionCode(e.data, versionCode ?? freshVersionCode())));
+      continue;
+    }
     if (e.name == 'res/raw/watchface.xml') {
       out.add(ZipEntry(e.name, Uint8List.fromList(utf8.encode(watchFaceXml))));
       continue;

@@ -1,7 +1,7 @@
 name: d_face_studio
 description: "D. Face Studio - crea i tuoi quadranti per Wear OS dal telefono. Un'app Dom Studio."
 publish_to: 'none'
-version: 0.4.0+4
+version: 0.4.1+5
 
 environment:
   sdk: ^3.6.0

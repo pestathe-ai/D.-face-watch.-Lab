@@ -95,6 +95,10 @@ jobs:
             fi
             ${BT}aapt2 dump badging "$f" | head -3
           done
+          # il quadrante creato dal codice dell'app deve avere il numero di versione nuovo
+          if ! ${BT}aapt2 dump badging build/test_face.apk | grep -q "versionCode='777777'"; then
+            echo "::error title=versionCode::$(${BT}aapt2 dump badging build/test_face.apk | head -2)"; exit 1
+          fi
 
       - name: Compila l'app
         run: |

@@ -3,6 +3,7 @@ import 'dart:io';
 import 'dart:typed_data';
 
 import 'package:d_face_studio/apk/face_packager.dart';
+import 'package:d_face_studio/apk/manifest_patch.dart';
 import 'package:d_face_studio/apk/signer.dart';
 import 'package:d_face_studio/apk/zip.dart';
 import 'package:d_face_studio/model/catalog.dart';
@@ -62,12 +63,14 @@ void main() {
       images: {'bg': png, 'hour': png, 'preview': png},
       key: key,
       cert: cert,
+      versionCode: 777777,
     );
     final out = Platform.environment['OUT_APK'] ?? 'build/test_face.apk';
     File(out)
       ..createSync(recursive: true)
       ..writeAsBytesSync(apk);
     final names = readZip(apk).map((e) => e.name).toList();
+    expect(freshVersionCode(DateTime.utc(2026, 12, 6)), greaterThan(1));
     expect(names, contains('res/raw/watchface.xml'));
     expect(names.where((n) => n.startsWith('META-INF/')), isEmpty);
   }, skip: tpl == null ? 'serve TEMPLATE_APK' : false, timeout: const Timeout(Duration(minutes: 3)));

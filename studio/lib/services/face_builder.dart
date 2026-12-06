@@ -7,6 +7,7 @@ import 'package:flutter/services.dart' show rootBundle;
 import 'package:path_provider/path_provider.dart';
 
 import '../apk/face_packager.dart';
+import '../apk/manifest_patch.dart';
 import '../apk/signer.dart';
 
 /// Chiave di firma del telefono: creata la prima volta e poi riusata, così ogni
@@ -66,6 +67,7 @@ Future<File> buildFaceApk(FaceExport face, int slot, String fileName) async {
     'images': face.images,
     'key': key.toJson(),
     'cert': cert,
+    'version': freshVersionCode(),
   });
   final dir = await getApplicationDocumentsDirectory();
   final out = File('${dir.path}/$fileName');
@@ -79,4 +81,5 @@ Uint8List _package(Map<String, dynamic> a) => packageWatchFace(
       images: Map<String, Uint8List>.from(a['images'] as Map),
       key: SigningKey.fromJson(Map<String, dynamic>.from(a['key'] as Map)),
       cert: a['cert'] as Uint8List,
+      versionCode: a['version'] as int,
     );
