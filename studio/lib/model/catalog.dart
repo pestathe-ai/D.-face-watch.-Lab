@@ -60,6 +60,7 @@ final List<Section> sections = [
       Choice('sunray', 'Soleil'),
       Choice('opaline', 'Opalino'),
       Choice('grain', 'Granulato'),
+      Choice('aventurine', 'Avventurina'),
       Choice('clous', 'Clous de Paris'),
       Choice('cotes', 'Côtes de Genève'),
       Choice('fume', 'Fumé'),

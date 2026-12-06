@@ -127,6 +127,7 @@ class _FreePanelState extends State<FreePanel> {
         ),
         ActionChip(avatar: const Icon(Icons.nightlight_round, size: 18), label: const Text('Fase lunare'), onPressed: hasMoon ? null : () => _add('moon')),
         ActionChip(avatar: const Icon(Icons.text_fields, size: 18), label: const Text('Testo'), onPressed: () => _add('text')),
+        ActionChip(avatar: const Icon(Icons.public, size: 18), label: const Text('Medaglione'), onPressed: () => _add('medal')),
       ]),
       const SizedBox(height: 4),
       SwitchListTile(
@@ -168,6 +169,7 @@ class _FreePanelState extends State<FreePanel> {
             _chips('Verso', const [Choice('false', 'Aperto a destra'), Choice('true', 'Aperto a sinistra')], '${e['flip'] == true}',
                 (v) => _set('flip', v == 'true')),
         ],
+        if (e['t'] == 'medal') _chips('Soggetto', medalStyles, '${e['style']}', (v) => _set('style', v)),
         if (e['t'] == 'text') ...[
           const SizedBox(height: 8),
           TextField(

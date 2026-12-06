@@ -38,6 +38,12 @@ const textFonts = [
   Choice('italic', 'Corsivo'),
 ];
 
+const medalStyles = [
+  Choice('earthrise', 'Terra dalla Luna'),
+  Choice('stars', 'Costellazione'),
+  Choice('planet', 'Pianeta con anelli'),
+];
+
 const textColors = [
   Choice('ink', 'Come il quadrante'),
   Choice('white', 'Bianco', 0xFFF6F7FA),
@@ -57,6 +63,8 @@ String elementName(Map<String, dynamic> e) {
       return 'Contatore: ${counterData.firstWhere((c) => c.value == e['data'], orElse: () => counterData.first).label}';
     case 'moon':
       return 'Fase lunare';
+    case 'medal':
+      return 'Medaglione: ${medalStyles.firstWhere((c) => c.value == e['style'], orElse: () => medalStyles.first).label}';
     case 'text':
       return 'Testo: ${e['text'] ?? ''}';
   }
@@ -69,6 +77,8 @@ Map<String, dynamic> newElement(String type) {
       return {'t': 'counter', 'data': 'batt', 'shape': 'round', 'flip': false, 'x': faceCenter, 'y': faceCenter, 's': 0.9, 'r': 0.0};
     case 'moon':
       return {'t': 'moon', 'x': faceCenter, 'y': faceCenter - 68, 's': 1.0, 'r': 0.0};
+    case 'medal':
+      return {'t': 'medal', 'style': 'earthrise', 'x': faceCenter - 84, 'y': faceCenter, 's': 0.95, 'r': 0.0};
     case 'text':
       return {'t': 'text', 'text': 'Testo', 'font': 'sans', 'color': 'ink', 'x': faceCenter, 'y': faceCenter + 60, 's': 1.0, 'r': 0.0};
     default:

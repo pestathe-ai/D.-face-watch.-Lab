@@ -185,6 +185,7 @@
     if (e.t === 'marker') return 24;
     if (e.t === 'counter') return e.shape === 'fan' ? 80 : 54;
     if (e.t === 'moon') return 64;
+    if (e.t === 'medal') return 52;
     if (e.t === 'text') return Math.max(22, String(e.text || 'Testo').length * 7);
     return 24;
   }
@@ -269,7 +270,8 @@
       ring(C, C, 140, 1.1, D.light ? 'rgba(22,50,107,.4)' : 'rgba(255,255,255,.3)');
       ring(C, C, 143.5, .7, D.light ? 'rgba(22,50,107,.25)' : 'rgba(255,255,255,.2)');
     }
-    if (f === 'clous') clousDeParis(D);
+    if (f === 'aventurine') aventurine(D);
+    else if (f === 'clous') clousDeParis(D);
     else if (f === 'cotes') cotesDeGeneve(D);
     else if (f === 'fume') fume(D);
     else if (f === 'sector') sectors(D);
@@ -278,6 +280,22 @@
     x.restore();
   }
   // ---------- lavorazioni del quadrante ----------
+  // Avventurina: vetro scuro con brillantini di rame che catturano la luce
+  function aventurine(D) {
+    const g = x.createRadialGradient(C - 30, C - 40, 10, C, C, DIAL_R);
+    g.addColorStop(0, 'rgba(0,0,0,.05)'); g.addColorStop(.7, 'rgba(0,0,0,.35)'); g.addColorStop(1, 'rgba(0,0,0,.6)');
+    x.fillStyle = g; x.fillRect(0, 0, S, S);
+    const rn = rng(77);
+    for (let i = 0; i < 9000; i++) {
+      const a = rn() * 2 * Math.PI, r = Math.sqrt(rn()) * DIAL_R, px = C + r * Math.cos(a), py = C + r * Math.sin(a), v = rn();
+      // la luce arriva da in alto a sinistra: lì i brillantini sono più vivi
+      const lit = .35 + .65 * Math.max(0, 1 - Math.hypot(px - (C - 90), py - (C - 110)) / 330);
+      const al = (v > .97 ? .95 : v > .85 ? .55 : .22 + rn() * .25) * lit;
+      x.fillStyle = v > .7 ? `rgba(255,232,190,${al})` : `rgba(200,220,255,${al})`;
+      x.beginPath(); x.arc(px, py, v > .97 ? .9 : .35 + rn() * .35, 0, 2 * Math.PI); x.fill();
+      if (v > .992) { x.save(); x.shadowColor = 'rgba(255,240,210,.9)'; x.shadowBlur = 3; x.fillStyle = `rgba(255,248,230,${lit})`; star4(px, py, 3, .6); x.fill(); x.restore(); }
+    }
+  }
   // Clous de Paris: griglia di piccole piramidi, con le facce in luce e in ombra
   function clousDeParis(D) {
     const step = 8.5, hi = D.light ? 'rgba(255,255,255,.75)' : 'rgba(255,255,255,.22)', lo = D.light ? 'rgba(40,50,75,.22)' : 'rgba(0,0,0,.45)';
@@ -417,6 +435,76 @@
     path(); x.fillStyle = kind === 'metal' ? metalLin(-8, top, 8, top + 34) : kind === 'lume' ? '#f4f2ea' : material(kind, 0, top, 0, top + 34, -1); x.fill();
     if (kind !== 'lume') { x.save(); path(); x.clip(); x.fillStyle = 'rgba(0,0,0,.25)'; x.fillRect(0, top, 10, 40); x.restore(); }
     path(); x.lineWidth = 1; x.strokeStyle = metalLin(-8, top, 8, top + 34); x.stroke();
+  }
+  // ---------- medaglioni a tema spazio (soggetti originali) ----------
+  function medalLocal(e) {
+    const R = 46;
+    sh(7, 2, 4, .45); disc(0, 0, R + 5, metalConic(0, 0, -130)); nosh();
+    ring(0, 0, R + 4.6, .7, 'rgba(255,255,255,.95)'); ring(0, 0, R + .6, .9, 'rgba(5,12,30,.8)');
+    x.save(); x.beginPath(); x.arc(0, 0, R, 0, 2 * Math.PI); x.clip();
+    const st = e.style || 'earthrise';
+    if (st === 'earthrise') {
+      const sky = x.createLinearGradient(0, -R, 0, R); sky.addColorStop(0, '#04081a'); sky.addColorStop(1, '#141d33');
+      x.fillStyle = sky; x.fillRect(-R, -R, 2 * R, 2 * R);
+      const rn = rng(9); for (let i = 0; i < 60; i++) { x.fillStyle = `rgba(255,255,255,${.3 + rn() * .6})`; x.fillRect(-R + rn() * 2 * R, -R + rn() * R, .8, .8); }
+      // la Terra che sorge: atmosfera, continenti, nuvole e lato in ombra
+      const ex = 14, ey = -16, er = 13;
+      const halo = x.createRadialGradient(ex, ey, er * .9, ex, ey, er * 1.45); halo.addColorStop(0, 'rgba(120,180,255,.55)'); halo.addColorStop(1, 'rgba(120,180,255,0)');
+      disc(ex, ey, er * 1.45, halo);
+      const eg = x.createRadialGradient(ex - 5, ey - 5, 1, ex, ey, er); eg.addColorStop(0, '#5fa8e8'); eg.addColorStop(.7, '#1d58a8'); eg.addColorStop(1, '#0b2a5c');
+      disc(ex, ey, er, eg);
+      x.save(); x.beginPath(); x.arc(ex, ey, er, 0, 2 * Math.PI); x.clip();
+      const rnE = rng(4);
+      for (let k = 0; k < 70; k++) {
+        const a = rnE() * 6.283, r = Math.sqrt(rnE()) * er * .9, px = ex + r * Math.cos(a) - 2, py = ey + r * Math.sin(a);
+        if (Math.sin(px * .55) + Math.cos(py * .5 + 1) > .55) { x.fillStyle = rnE() > .4 ? 'rgba(92,140,70,.9)' : 'rgba(170,150,95,.85)'; x.beginPath(); x.arc(px, py, .9 + rnE() * 1.4, 0, 6.283); x.fill(); }
+      }
+      for (let k = 0; k < 14; k++) {
+        const cx2 = ex - er + rnE() * 2 * er, cy2 = ey - er + rnE() * 2 * er;
+        x.beginPath(); x.ellipse(cx2, cy2, 2.5 + rnE() * 4, .7 + rnE() * .9, -.3 + rnE() * .6, 0, 6.283); x.fillStyle = 'rgba(255,255,255,.55)'; x.fill();
+      }
+      const night = x.createRadialGradient(ex - 6, ey - 5, er * .4, ex - 3, ey - 2, er * 1.3); night.addColorStop(0, 'rgba(0,0,0,0)'); night.addColorStop(.6, 'rgba(0,4,16,.15)'); night.addColorStop(1, 'rgba(0,4,16,.85)');
+      x.fillStyle = night; x.fillRect(ex - er, ey - er, 2 * er, 2 * er);
+      x.restore();
+      ring(ex, ey, er, .6, 'rgba(170,215,255,.6)');
+      // suolo lunare in argento con crateri in rilievo
+      x.beginPath(); x.moveTo(-R, 8);
+      for (let t = -R; t <= R; t += 4) x.lineTo(t, 8 + 3 * Math.sin(t * .15) + 2 * Math.sin(t * .41));
+      x.lineTo(R, R); x.lineTo(-R, R); x.closePath();
+      const gr = x.createLinearGradient(0, 4, 0, R); gr.addColorStop(0, '#eef1f5'); gr.addColorStop(.4, '#a3abb8'); gr.addColorStop(1, '#5a6270');
+      x.fillStyle = gr; x.fill();
+      const rnG = rng(12); for (let k = 0; k < 500; k++) { x.fillStyle = rnG() > .5 ? 'rgba(255,255,255,.25)' : 'rgba(30,35,45,.18)'; x.fillRect(-R + rnG() * 2 * R, 6 + rnG() * R, .8, .8); }
+      [[-24, 24, 7], [6, 30, 5], [24, 20, 4], [-6, 18, 3], [-34, 36, 4], [16, 38, 6], [-14, 38, 3]].forEach(([cx, cy, r]) => {
+        const cg = x.createLinearGradient(cx, cy - r * .45, cx, cy + r * .45); cg.addColorStop(0, 'rgba(25,30,40,.6)'); cg.addColorStop(1, 'rgba(120,128,140,.15)');
+        x.beginPath(); x.ellipse(cx, cy, r, r * .45, 0, 0, 2 * Math.PI); x.fillStyle = cg; x.fill();
+        x.beginPath(); x.ellipse(cx, cy + .5, r, r * .45, 0, .1, Math.PI - .1); x.lineWidth = .9; x.strokeStyle = 'rgba(255,255,255,.85)'; x.stroke();
+        x.beginPath(); x.ellipse(cx, cy - .3, r, r * .45, 0, Math.PI + .2, -.2); x.lineWidth = .7; x.strokeStyle = 'rgba(30,35,45,.5)'; x.stroke();
+      });
+    } else if (st === 'stars') {
+      const sky = x.createRadialGradient(-10, -14, 4, 0, 0, R); sky.addColorStop(0, '#24407e'); sky.addColorStop(1, '#060c22');
+      x.fillStyle = sky; x.fillRect(-R, -R, 2 * R, 2 * R);
+      const rn = rng(21); for (let i = 0; i < 140; i++) { x.fillStyle = `rgba(220,230,255,${.2 + rn() * .5})`; x.fillRect(-R + rn() * 2 * R, -R + rn() * 2 * R, .7, .7); }
+      // costellazione inventata, in oro
+      const pts = [[-30, 10], [-14, -6], [0, -2], [12, -20], [28, -12], [20, 12], [4, 22]];
+      x.strokeStyle = 'rgba(240,210,140,.8)'; x.lineWidth = .9; x.beginPath(); pts.forEach(([a, b], i) => i ? x.lineTo(a, b) : x.moveTo(a, b)); x.lineTo(0, -2); x.stroke();
+      pts.forEach(([a, b], i) => { x.save(); x.shadowColor = 'rgba(255,230,160,.9)'; x.shadowBlur = 3; x.fillStyle = goldMetal(a, b, 4); star4(a, b, i % 3 ? 3 : 4.5, 1); x.fill(); x.restore(); });
+    } else {
+      const sky = x.createLinearGradient(0, -R, 0, R); sky.addColorStop(0, '#0a1030'); sky.addColorStop(1, '#1b1240');
+      x.fillStyle = sky; x.fillRect(-R, -R, 2 * R, 2 * R);
+      const rn = rng(33); for (let i = 0; i < 90; i++) { x.fillStyle = `rgba(255,255,255,${.2 + rn() * .6})`; x.fillRect(-R + rn() * 2 * R, -R + rn() * 2 * R, .7, .7); }
+      // pianeta con anelli inclinati
+      x.save(); x.rotate(rad(-18));
+      const ring1 = () => { x.beginPath(); x.ellipse(0, 0, 36, 9, 0, 0, 2 * Math.PI); x.ellipse(0, 0, 26, 5.5, 0, 0, 2 * Math.PI, true); };
+      x.save(); x.beginPath(); x.rect(-R, -R, 2 * R, R); x.clip(); ring1(); x.fillStyle = goldMetal(-10, -4, 40); x.fill('evenodd'); x.restore();
+      const pg = x.createRadialGradient(-6, -7, 2, 0, 0, 20); pg.addColorStop(0, '#f6dca4'); pg.addColorStop(.6, '#c98d4a'); pg.addColorStop(1, '#5e3416');
+      disc(0, 0, 19, pg);
+      x.save(); x.beginPath(); x.arc(0, 0, 19, 0, 2 * Math.PI); x.clip(); for (let k = -16; k < 18; k += 5) { x.fillStyle = 'rgba(120,70,30,.25)'; x.fillRect(-20, k, 40, 2); } x.restore();
+      x.save(); x.beginPath(); x.rect(-R, 0, 2 * R, R); x.clip(); ring1(); x.fillStyle = goldMetal(-10, -4, 40); x.fill('evenodd'); x.restore();
+      x.restore();
+    }
+    const gl = x.createLinearGradient(-R, -R, R, R); gl.addColorStop(0, 'rgba(255,255,255,.16)'); gl.addColorStop(.4, 'rgba(255,255,255,0)');
+    x.fillStyle = gl; x.fillRect(-R, -R, 2 * R, 2 * R);
+    x.restore();
   }
   function markerLocal(e) {
     const kind = e.color || 'blued';
@@ -595,7 +683,7 @@
   function elementsStatic(els) {
     for (const e of els) {
       if (e.t === 'moon') continue;
-      withElement(e, () => { if (e.t === 'marker') markerLocal(e); else if (e.t === 'counter') counterStatic(e); else if (e.t === 'text') textLocal(e); });
+      withElement(e, () => { if (e.t === 'marker') markerLocal(e); else if (e.t === 'counter') counterStatic(e); else if (e.t === 'text') textLocal(e); else if (e.t === 'medal') medalLocal(e); });
     }
     const moon = els.find(e => e.t === 'moon');
     if (moon) withElement(moon, () => moonFrame({ cx: 0, cy: 0 }));
@@ -976,7 +1064,7 @@
     edTransform(ctx);
     for (const e of ED.els) {
       if (e.t === 'moon') continue;
-      withElement(e, () => { if (e.t === 'marker') markerLocal(e); else if (e.t === 'counter') counterStatic(e); else if (e.t === 'text') textLocal(e); });
+      withElement(e, () => { if (e.t === 'marker') markerLocal(e); else if (e.t === 'counter') counterStatic(e); else if (e.t === 'text') textLocal(e); else if (e.t === 'medal') medalLocal(e); });
     }
     const moon = ED.els.find(e => e.t === 'moon');
     if (moon) withElement(moon, () => {

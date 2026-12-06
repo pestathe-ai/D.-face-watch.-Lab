@@ -8,6 +8,10 @@ App Android per creare da soli i quadranti analogici per Wear OS (OnePlus Watch 
 3. Premi **Crea quadrante**, scegli nome e posto (1, 2 o 3), poi **Condividi** il file con Wear Installer 2 o Bugjaeger per installarlo sull'orologio.
 4. Sull'orologio il quadrante si chiama "D. Face Mio 1" (o 2, 3).
 
+## Novità v0.7
+- Nuova finitura **Avventurina**: vetro scuro pieno di brillantini, come un cielo stellato.
+- Nuovo elemento **Medaglione** nella modalità libera, con tre soggetti originali: Terra dalla Luna, Costellazione, Pianeta con anelli.
+
 ## Novità v0.6
 - Quattro nuove lavorazioni del quadrante: Clous de Paris, Côtes de Genève, Fumé e A settori.
 
