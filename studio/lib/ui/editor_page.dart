@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:convert';
 
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:share_plus/share_plus.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:webview_flutter/webview_flutter.dart';
@@ -117,9 +118,17 @@ class _EditorPageState extends State<EditorPage> {
       final msg = await _export!.future.timeout(const Duration(minutes: 2));
       progress.value = 'Creo e firmo il file da installare…';
       final file = await buildFaceApk(FaceExport.fromMessage(msg), slot, 'D-Face-Mio-$slot.apk');
+      progress.value = 'Salvo il file nella cartella Download…';
+      String? saved;
+      String? saveError;
+      try {
+        saved = await _files.invokeMethod<String>('saveToDownloads', {'path': file.path, 'name': 'D-Face-Mio-$slot.apk'});
+      } on PlatformException catch (e) {
+        saveError = e.message;
+      }
       if (!mounted) return;
       Navigator.of(context).pop();
-      await _showDone(file.path, slot, name);
+      await _showDone(file.path, slot, name, saved, saveError);
     } catch (e) {
       if (!mounted) return;
       Navigator.of(context).pop();
@@ -129,15 +138,21 @@ class _EditorPageState extends State<EditorPage> {
     }
   }
 
-  Future<void> _showDone(String path, int slot, String name) async {
+  static const _files = MethodChannel('dfacestudio/files');
+
+  Future<void> _showDone(String path, int slot, String name, String? saved, String? saveError) async {
+    final where = saved != null
+        ? 'Il file è salvato in:\n$saved\n\n'
+            'Apri Wear Installer 2, tocca la scelta del file APK e cercalo nella cartella Download → D Face Studio.'
+        : 'Non sono riuscito a salvarlo in Download${saveError != null ? ' ($saveError)' : ''}. '
+            'Usa Condividi e salvalo nei file del telefono, poi aprilo da Wear Installer 2.';
     await showDialog<void>(
       context: context,
       builder: (ctx) => AlertDialog(
         title: const Text('Quadrante pronto'),
         content: Text(
-          'Il file "D. Face Mio $slot" è pronto.\n\n'
-          'Premi Condividi e scegli Wear Installer 2 (o Bugjaeger) per installarlo sull\'orologio. '
-          'Se nel posto $slot c\'era già un quadrante, viene sostituito.\n\n'
+          '$where\n\n'
+          'Se nel posto $slot c\'era già un quadrante, viene sostituito. '
           'Sull\'orologio lo trovi tra i quadranti con il nome "D. Face Mio $slot".',
         ),
         actions: [
@@ -146,7 +161,7 @@ class _EditorPageState extends State<EditorPage> {
             icon: const Icon(Icons.share),
             label: const Text('Condividi'),
             onPressed: () async {
-              await SharePlus.instance.share(ShareParams(files: [XFile(path)], text: name));
+              await SharePlus.instance.share(ShareParams(files: [XFile(path, mimeType: 'application/octet-stream')], title: name));
             },
           ),
         ],

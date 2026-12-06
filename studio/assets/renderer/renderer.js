@@ -295,6 +295,16 @@
     x.strokeText(txt, px, py);
     x.restore();
   }
+  function pilotTriangle(kind) {
+    const top = -DIAL_R + 20, h = 30, w = 26;
+    x.save(); x.translate(C, C);
+    const tri = () => { x.beginPath(); x.moveTo(-w / 2, top); x.lineTo(w / 2, top); x.lineTo(0, top + h); x.closePath(); };
+    sh(4, 2, 3, .5); tri(); x.fillStyle = materialFlat(kind === 'lume' ? 'black' : kind); x.fill(); nosh();
+    tri(); x.fillStyle = kind === 'lume' ? '#f4f2ea' : kind === 'metal' ? metalLin(-w / 2, top, w / 2, top + h) : material(kind, 0, top, 0, top + h, -1); x.fill();
+    tri(); x.lineWidth = 1; x.strokeStyle = metalLin(-w / 2, top, w / 2, top + h); x.stroke();
+    disc(-8, top - 6 + 2, 2.6, INK); disc(8, top - 6 + 2, 2.6, INK);
+    x.restore();
+  }
   const ROMAN = ['XII', 'I', 'II', 'III', 'IIII', 'V', 'VI', 'VII', 'VIII', 'IX', 'X', 'XI'];
   function indices() {
     const st = cfg.indices.style, kind = cfg.indices.color; if (st === 'none') return;
@@ -306,6 +316,7 @@
       else if (st === 'dots') { if (h === 0) { indexBaton(-4, kind); indexBaton(4, kind); } else indexDot(a, kind); }
       else if (st === 'arabic') numeral(String(h === 0 ? 12 : h), a, false, kind);
       else if (st === 'roman') numeral(ROMAN[h], a, true, kind);
+      else if (st === 'pilot') { if (h === 0) pilotTriangle(kind); else numeral(String(h), a, false, kind); }
     }
   }
 

@@ -94,6 +94,7 @@ final List<Section> sections = [
       Choice('arabic', 'Numeri arabi'),
       Choice('roman', 'Numeri romani'),
       Choice('dots', 'Punti'),
+      Choice('pilot', 'Aviatore'),
       Choice('none', 'Nessuno'),
     ]),
     OptionGroup('indices.color', 'Materiale', _materials),
@@ -153,23 +154,67 @@ Map<String, dynamic> defaultConfig() => {
       'slots': {'top': 'moon', 'left': 'batt', 'right': 'day', 'bottom': 'steps'},
     };
 
-/// Modelli di partenza, tutti disegnati per D. Face Studio.
+/// Modelli di partenza per genere di orologio, tutti disegnati per D. Face Studio.
+Map<String, dynamic> _cfg(Map<String, dynamic> over) {
+  final c = defaultConfig();
+  for (final e in over.entries) {
+    c[e.key] = e.value is Map ? {...(c[e.key] as Map? ?? {}), ...(e.value as Map)} : e.value;
+  }
+  return c;
+}
+
 final Map<String, Map<String, dynamic>> presets = {
   'Blu acciaio': defaultConfig(),
-  'Sub nero': {
+  'Subacqueo': _cfg({
     'dial': {'color': 'black', 'finish': 'sunray'},
     'bezel': {'type': 'minutes', 'color': 'black'},
-    'metal': 'steel',
-    'track': 'fine',
     'indices': {'style': 'dots', 'color': 'lume'},
-    'hands': {'style': 'sword', 'color': 'metal'},
+    'hands': {'style': 'sword', 'color': 'lume'},
     'seconds': {'style': 'lollipop', 'color': 'orange'},
     'subs': {'style': 'round', 'color': 'black'},
     'slots': {'top': 'none', 'left': 'none', 'right': 'date', 'bottom': 'none'},
-  },
-  'Classico oro': {
+  }),
+  'Subacqueo blu': _cfg({
+    'dial': {'color': 'blue', 'finish': 'grain'},
+    'bezel': {'type': 'minutes', 'color': 'blue'},
+    'indices': {'style': 'dots', 'color': 'lume'},
+    'hands': {'style': 'baton', 'color': 'lume'},
+    'seconds': {'style': 'lollipop', 'color': 'yellow'},
+    'subs': {'style': 'round', 'color': 'blue'},
+    'slots': {'top': 'none', 'left': 'none', 'right': 'none', 'bottom': 'date'},
+  }),
+  'Aviatore': _cfg({
+    'dial': {'color': 'black', 'finish': 'grain'},
+    'bezel': {'type': 'none'},
+    'track': 'railway',
+    'indices': {'style': 'pilot', 'color': 'lume'},
+    'hands': {'style': 'sword', 'color': 'lume'},
+    'seconds': {'style': 'plain', 'color': 'metal'},
+    'subs': {'style': 'round', 'color': 'black'},
+    'slots': {'top': 'none', 'left': 'none', 'right': 'none', 'bottom': 'none'},
+  }),
+  'Da campo': _cfg({
+    'dial': {'color': 'green', 'finish': 'opaline'},
+    'bezel': {'type': 'none'},
+    'track': 'railway',
+    'indices': {'style': 'arabic', 'color': 'lume'},
+    'hands': {'style': 'baton', 'color': 'lume'},
+    'seconds': {'style': 'plain', 'color': 'red'},
+    'subs': {'style': 'round', 'color': 'match'},
+    'slots': {'top': 'none', 'left': 'none', 'right': 'day', 'bottom': 'none'},
+  }),
+  'Cronografo sportivo': _cfg({
+    'dial': {'color': 'silver', 'finish': 'sunray'},
+    'bezel': {'type': 'h24', 'color': 'black'},
+    'indices': {'style': 'baton', 'color': 'metal'},
+    'hands': {'style': 'baton', 'color': 'metal'},
+    'seconds': {'style': 'plain', 'color': 'red'},
+    'subs': {'style': 'round', 'color': 'black'},
+    'slots': {'top': 'none', 'left': 'batt', 'right': 'day', 'bottom': 'steps'},
+  }),
+  'Elegante oro': _cfg({
     'dial': {'color': 'champagne', 'finish': 'opaline'},
-    'bezel': {'type': 'none', 'color': 'navy'},
+    'bezel': {'type': 'none'},
     'metal': 'gold',
     'track': 'railway',
     'indices': {'style': 'roman', 'color': 'black'},
@@ -177,18 +222,27 @@ final Map<String, Map<String, dynamic>> presets = {
     'seconds': {'style': 'plain', 'color': 'metal'},
     'subs': {'style': 'round', 'color': 'match'},
     'slots': {'top': 'moon', 'left': 'day', 'right': 'batt', 'bottom': 'none'},
-  },
-  'Verde 24 ore': {
-    'dial': {'color': 'green', 'finish': 'grain'},
+  }),
+  'Elegante salmone': _cfg({
+    'dial': {'color': 'salmon', 'finish': 'sunray'},
+    'bezel': {'type': 'none'},
+    'metal': 'rose',
+    'indices': {'style': 'baton', 'color': 'metal'},
+    'hands': {'style': 'leaf', 'color': 'metal'},
+    'seconds': {'style': 'moon', 'color': 'metal'},
+    'subs': {'style': 'round', 'color': 'match'},
+    'slots': {'top': 'moon', 'left': 'none', 'right': 'none', 'bottom': 'none'},
+  }),
+  'Bordeaux 24 ore': _cfg({
+    'dial': {'color': 'burgundy', 'finish': 'guilloche'},
     'bezel': {'type': 'h24', 'color': 'metal'},
     'metal': 'rose',
-    'track': 'fine',
     'indices': {'style': 'arabic', 'color': 'metal'},
-    'hands': {'style': 'baton', 'color': 'lume'},
-    'seconds': {'style': 'none', 'color': 'metal'},
+    'hands': {'style': 'leaf', 'color': 'metal'},
+    'seconds': {'style': 'moon', 'color': 'metal'},
     'subs': {'style': 'fan', 'color': 'silver'},
     'slots': {'top': 'steps', 'left': 'batt', 'right': 'day', 'bottom': 'date'},
-  },
+  }),
 };
 
 String readPath(Map<String, dynamic> cfg, String path) {

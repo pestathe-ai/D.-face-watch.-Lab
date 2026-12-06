@@ -17,5 +17,8 @@ subprojects {
     }
 }
 EOF
+# canale nativo per salvare i quadranti in Download
+KT=android/app/src/main/kotlin/dev/domstudio/d_face_studio
+mkdir -p "$KT" && rm -f "$KT"/MainActivity.* && cp android_extra/MainActivity.kt "$KT/"
 flutter pub get
 dart run flutter_launcher_icons

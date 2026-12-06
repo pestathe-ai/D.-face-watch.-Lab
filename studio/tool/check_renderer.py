@@ -14,21 +14,20 @@ ROOT = pathlib.Path(__file__).resolve().parents[2]
 HTML = ROOT / 'studio' / 'assets' / 'renderer' / 'renderer.html'
 OUT = ROOT / 'build' / 'studio_check'
 
-SAMPLES = {
-    'blu_acciaio': {},
-    'sub_nero': {'dial': {'color': 'black', 'finish': 'sunray'}, 'bezel': {'type': 'minutes', 'color': 'black'},
-                 'indices': {'style': 'dots', 'color': 'lume'}, 'hands': {'style': 'sword', 'color': 'metal'},
-                 'seconds': {'style': 'lollipop', 'color': 'orange'}, 'subs': {'style': 'round', 'color': 'black'},
-                 'slots': {'top': 'none', 'left': 'none', 'right': 'date', 'bottom': 'none'}},
-    'classico_oro': {'dial': {'color': 'champagne', 'finish': 'opaline'}, 'bezel': {'type': 'none'}, 'metal': 'gold',
-                     'indices': {'style': 'roman', 'color': 'black'}, 'hands': {'style': 'dauphine', 'color': 'metal'},
-                     'seconds': {'style': 'plain', 'color': 'metal'}, 'track': 'railway', 'subs': {'style': 'round', 'color': 'match'},
-                     'slots': {'top': 'moon', 'left': 'day', 'right': 'batt', 'bottom': 'none'}},
-    'verde_24h': {'dial': {'color': 'green', 'finish': 'grain'}, 'bezel': {'type': 'h24', 'color': 'metal'}, 'metal': 'rose',
-                  'indices': {'style': 'arabic', 'color': 'metal'}, 'hands': {'style': 'baton', 'color': 'lume'},
-                  'seconds': {'style': 'none'}, 'subs': {'style': 'fan', 'color': 'silver'},
-                  'slots': {'top': 'steps', 'left': 'batt', 'right': 'day', 'bottom': 'date'}},
-}
+def _load_presets():
+    """Legge i modelli di partenza dal catalogo Dart (stessa fonte dell'app)."""
+    import re as _re
+    src = (ROOT / 'studio' / 'lib' / 'model' / 'catalog.dart').read_text()
+    body = src[src.index('final Map<String, Map<String, dynamic>> presets'):]
+    out = {}
+    for m in _re.finditer(r"'([^']+)': _cfg\((\{.*?\n  \})\),", body, _re.S):
+        js = m.group(2).replace("'", '"')
+        js = _re.sub(r',(\s*[}\]])', r'\1', js)
+        out[m.group(1).lower().replace(' ', '_')] = json.loads(js)
+    return out
+
+
+SAMPLES = {'blu_acciaio': {}, **_load_presets()}
 PREV = dict(h=10, m=9, s=36)
 SHADOW = {'hour_sh': (3, 5), 'minute_sh': (5, 8), 'second_sh': (6, 11)}
 
