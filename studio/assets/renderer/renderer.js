@@ -650,6 +650,28 @@
     x.fillStyle = rf; x.fill(); x.restore();
   }
 
+  // ---------- schermo sempre acceso (AOD) a basso consumo ----------
+  // Fondo nero (pixel spenti sugli OLED), solo trattini delle ore e contorni delle lancette.
+  const AOD_INK = '#a9afb9';
+  function aodBg() {
+    x.save(); x.translate(C, C); x.fillStyle = AOD_INK;
+    for (let h = 0; h < 12; h++) {
+      x.save(); x.rotate(rad(h * 30));
+      if (h === 0) { x.fillRect(-4.5, -DIAL_R + 2, 3, 26); x.fillRect(1.5, -DIAL_R + 2, 3, 26); }
+      else if (h % 3 === 0) x.fillRect(-1.6, -DIAL_R + 2, 3.2, 24);
+      else x.fillRect(-1.1, -DIAL_R + 4, 2.2, 16);
+      x.restore();
+    }
+    x.restore();
+  }
+  function aodHand(len, w, cap) {
+    x.save(); x.translate(C, C);
+    handPath(cfg.hands.style, len, w);
+    x.lineWidth = 1.8; x.lineJoin = 'round'; x.strokeStyle = AOD_INK; x.stroke();
+    if (cap) { x.beginPath(); x.arc(0, 0, 5, 0, 2 * Math.PI); x.fillStyle = '#000'; x.fill(); x.lineWidth = 1.8; x.stroke(); }
+    x.restore();
+  }
+
   // ---------- livelli ----------
   const HOUR = { len: 106, w: 10 }, MIN = { len: 156, w: 8 };
   // ogni livello: come disegnarlo, dove ruota, con quale espressione, cosa fa a schermo sempre acceso
@@ -760,7 +782,7 @@
     lines.push('  <Scene backgroundColor="#ff000000">');
     for (const p of parts.layers) {
       const g = p.geo, t = p.expr ? `\n      <Transform target="angle" value="${p.expr}"/>` : '';
-      const amb = p.ambient === 'dim' ? '<Variant mode="AMBIENT" target="alpha" value="55"/>' : HIDE;
+      const amb = HIDE;
       lines.push(`    <PartImage ${geo(g)} name="${p.name}">${t}\n      ${amb}\n      <Image resource="${p.name}"/>\n    </PartImage>`);
     }
     const hand = (tag, n, dx, dy, extra) => {
@@ -776,12 +798,20 @@
     if (sec) lines.push(hand('SecondHand', 'second_sh', 6, 11, HIDE + '\n        ' + sw));
     lines.push('    </AnalogClock>');
     lines.push('    <AnalogClock x="0" y="0" width="466" height="466" pivotX="0.5" pivotY="0.5">');
-    lines.push(hand('HourHand', 'hour'));
-    lines.push(hand('MinuteHand', 'minute'));
+    lines.push(hand('HourHand', 'hour', 0, 0, HIDE));
+    lines.push(hand('MinuteHand', 'minute', 0, 0, HIDE));
     if (sec) lines.push(hand('SecondHand', 'second', 0, 0, HIDE + '\n        ' + sw));
     lines.push('    </AnalogClock>');
     const gl = parts.glass;
     lines.push(`    <PartImage ${geo(gl)} name="glass">\n      ${HIDE}\n      <Image resource="glass"/>\n    </PartImage>`);
+    // schermo sempre acceso: compare solo in AOD
+    const SHOW = '<Variant mode="AMBIENT" target="alpha" value="255"/>';
+    lines.push(`    <PartImage ${geo(parts.aodBg)} name="aod_bg" alpha="0">\n      ${SHOW}\n      <Image resource="aod_bg"/>\n    </PartImage>`);
+    const aod = (tag, n) => `      <${tag} resource="${n}" ${geo(parts.hands[n])} alpha="0">\n        ${SHOW}\n      </${tag}>`;
+    lines.push('    <AnalogClock x="0" y="0" width="466" height="466" pivotX="0.5" pivotY="0.5">');
+    lines.push(aod('HourHand', 'hour_aod'));
+    lines.push(aod('MinuteHand', 'minute_aod'));
+    lines.push('    </AnalogClock>');
     lines.push('  </Scene>');
     lines.push('</WatchFace>');
     return lines.filter(Boolean).join('\n') + '\n';
@@ -806,6 +836,10 @@
       parts.hands[hd.name] = g;
     }
     const gl = renderSS(glass, S, ss); files.glass = gl.toDataURL('image/png'); parts.glass = { x: 0, y: 0, w: S, h: S };
+    files.aod_bg = renderSS(aodBg, S, ss).toDataURL('image/png'); parts.aodBg = { x: 0, y: 0, w: S, h: S };
+    for (const [n, fn] of [['hour_aod', () => aodHand(HOUR.len, HOUR.w)], ['minute_aod', () => aodHand(MIN.len, MIN.w, true)]]) {
+      const g = crop(renderSS(fn, S, ss), [C, C]); files[n] = g.cv.toDataURL('image/png'); parts.hands[n] = g;
+    }
     const pv = document.createElement('canvas'); pv.width = pv.height = S; renderPreview(config, pv, { ss: 2 });
     files.preview = pv.toDataURL('image/png');
     setup(config);
@@ -970,5 +1004,15 @@
     guidedElements(config) { setup(config); return guidedElements(); },
   };
 
-  window.DFace = { DEFAULT, renderPreview, exportFace, merge, editor };
+  function renderAod(config, target) {
+    setup(config);
+    const px = target.width, out = target.getContext('2d');
+    out.fillStyle = '#000'; out.fillRect(0, 0, px, px);
+    const blit = (cv, angle) => { const k = px / S; out.save(); out.translate(C * k, C * k); out.rotate(rad(angle)); out.translate(-C * k, -C * k); out.drawImage(cv, 0, 0); out.restore(); };
+    blit(renderSS(aodBg, px, 1), 0);
+    blit(renderSS(() => aodHand(HOUR.len, HOUR.w), px, 1), (PREVIEW.h % 12) * 30 + PREVIEW.m * .5);
+    blit(renderSS(() => aodHand(MIN.len, MIN.w, true), px, 1), PREVIEW.m * 6);
+  }
+
+  window.DFace = { DEFAULT, renderPreview, renderAod, exportFace, merge, editor };
 })();

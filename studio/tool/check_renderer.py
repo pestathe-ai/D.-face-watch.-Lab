@@ -65,7 +65,7 @@ def compose(files, xml_text):
     values = {'[BATTERY_PERCENT]': 78, '[STEP_COUNT]': 6240, '[DAY_OF_WEEK]': 7, '[DAY]': 5, '[MOON_PHASE_POSITION]': 13}
     for el in doc.getElementsByTagName('PartImage'):
         name = el.getElementsByTagName('Image')[0].getAttribute('resource')
-        if name == 'glass':
+        if name == 'glass' or el.getAttribute('alpha') == '0':
             continue
         tr = el.getElementsByTagName('Transform')
         angle = 0.0
@@ -82,6 +82,8 @@ def compose(files, xml_text):
     for clock in doc.getElementsByTagName('AnalogClock'):
         for tag, ang in hands.items():
             for el in clock.getElementsByTagName(tag):
+                if el.getAttribute('alpha') == '0':
+                    continue
                 put(el.getAttribute('resource'), el, ang)
     glass = [e for e in doc.getElementsByTagName('PartImage') if e.getAttribute('name') == 'glass']
     if glass:
