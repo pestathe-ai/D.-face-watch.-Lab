@@ -27,7 +27,21 @@ def _load_presets():
     return out
 
 
-SAMPLES = {'blu_acciaio': {}, **_load_presets()}
+FREE = {
+    'mode': 'free',
+    'dial': {'color': 'blue', 'finish': 'sunray'}, 'bezel': {'type': 'none'}, 'metal': 'gold',
+    'hands': {'style': 'breguet', 'color': 'metal'}, 'seconds': {'style': 'moon', 'color': 'metal'},
+    'elements': [
+        *[{'t': 'marker', 'style': 'roman', 'color': 'metal', 'label': l, 'x': 233 + 139 * __import__('math').sin(i * __import__('math').pi / 6),
+           'y': 233 - 139 * __import__('math').cos(i * __import__('math').pi / 6), 's': 0.8, 'r': 0}
+          for i, l in enumerate(['XII', 'I', 'II', 'III', 'IIII', 'V', 'VI', 'VII', 'VIII', 'IX', 'X', 'XI']) if i not in (6,)],
+        {'t': 'moon', 'x': 233, 'y': 330, 's': 0.8},
+        {'t': 'counter', 'data': 'batt', 'shape': 'fan', 'flip': True, 'x': 175, 'y': 200, 's': 0.8, 'r': 20},
+        {'t': 'counter', 'data': 'day', 'shape': 'round', 'x': 300, 'y': 210, 's': 0.7, 'r': -15},
+        {'t': 'text', 'text': 'Il mio orologio', 'font': 'italic', 'color': 'gold', 'x': 233, 'y': 150, 's': 1, 'r': 0},
+    ],
+}
+SAMPLES = {'blu_acciaio': {}, **_load_presets(), 'libero': FREE}
 PREV = dict(h=10, m=9, s=36)
 SHADOW = {'hour_sh': (3, 5), 'minute_sh': (5, 8), 'second_sh': (6, 11)}
 

@@ -27,7 +27,7 @@ class Section {
   final List<OptionGroup> groups;
 }
 
-const _materials = [
+const materials = [
   Choice('blued', 'Azzurrato', 0xFF2A5FD0),
   Choice('metal', 'Metallo', 0xFFC9CFD8),
   Choice('black', 'Nero', 0xFF111214),
@@ -101,7 +101,7 @@ final List<Section> sections = [
       Choice('double', 'Doppie barre'),
       Choice('none', 'Nessuno'),
     ]),
-    OptionGroup('indices.color', 'Materiale', _materials),
+    OptionGroup('indices.color', 'Materiale', materials),
   ]),
   const Section('Lancette', Icons.schedule, [
     OptionGroup('hands.style', 'Forma', [
@@ -115,7 +115,7 @@ final List<Section> sections = [
       Choice('arrow', 'A freccia'),
       Choice('cathedral', 'Cattedrale'),
     ]),
-    OptionGroup('hands.color', 'Materiale', _materials),
+    OptionGroup('hands.color', 'Materiale', materials),
     OptionGroup('seconds.style', 'Lancetta dei secondi', [
       Choice('moon', 'Coda a luna'),
       Choice('lollipop', 'Cerchio'),

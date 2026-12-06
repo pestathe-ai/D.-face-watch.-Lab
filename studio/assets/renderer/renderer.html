@@ -25,12 +25,26 @@
       busy = false; if (pending) preview(pending);
     });
   }
+  // modalità libera: l'editor a tocco disegna sullo stesso canvas
+  let editPending = null, editBusy = false;
+  function edit(json, sel) {
+    editPending = [json, sel]; if (editBusy) return; editBusy = true;
+    requestAnimationFrame(() => {
+      const [j, s] = editPending; editPending = null;
+      const size = Math.round(Math.min(innerWidth, innerHeight) * (devicePixelRatio || 1));
+      if (pv.width !== size) { pv.width = pv.height = size; }
+      try { DFace.editor.load(JSON.parse(j), pv, send, s); send({ type: 'preview', ok: true }); }
+      catch (e) { send({ type: 'error', message: String(e && e.stack || e) }); }
+      editBusy = false; if (editPending) edit(editPending[0], editPending[1]);
+    });
+  }
+  function showHands(v) { DFace.editor.showHands(v); }
   function exportFace(json, title) {
     setTimeout(() => {
       try { const r = DFace.exportFace(JSON.parse(json), { ss: 3, title }); send({ type: 'export', xml: r.xml, files: r.files }); }
       catch (e) { send({ type: 'error', message: String(e && e.stack || e) }); }
     }, 30);
   }
-  window.addEventListener('resize', () => { if (window.__cfg) preview(window.__cfg); });
+  window.addEventListener('resize', () => { if (!window.__cfg) return; if (window.__free) edit(window.__cfg, window.__sel); else preview(window.__cfg); });
   document.fonts.ready.then(() => send({ type: 'ready' }));
 </script></body></html>

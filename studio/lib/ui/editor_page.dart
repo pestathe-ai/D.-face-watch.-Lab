@@ -1,6 +1,8 @@
 import 'dart:async';
 import 'dart:convert';
 
+import 'package:flutter/foundation.dart';
+import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:share_plus/share_plus.dart';
@@ -8,9 +10,11 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:webview_flutter/webview_flutter.dart';
 
 import '../model/catalog.dart';
+import '../model/elements.dart';
 import '../services/face_builder.dart';
+import 'free_panel.dart';
 
-/// Modalità guidata: scegli i componenti, guarda l'anteprima, crea il quadrante.
+/// Modalità guidata (scegli i componenti) e libera (sposta i pezzi a mano), anteprima, creazione.
 class EditorPage extends StatefulWidget {
   const EditorPage({super.key});
 
@@ -25,6 +29,17 @@ class _EditorPageState extends State<EditorPage> {
   bool _ready = false;
   String? _error;
   Completer<Map<String, dynamic>>? _export;
+  int _sel = -1;
+  bool _showHands = true;
+
+  /// Vero se nella modalità guidata sono cambiati indici o contatori dall'ultima volta
+  /// in quella libera: in quel caso, passando alla libera, si riparte dalla guidata.
+  bool _guidedDirty = false;
+
+  bool get _free => _cfg['mode'] == 'free';
+
+  List<Section> get _sections =>
+      _free ? sections.where((s) => s.title != 'Indici' && s.title != 'Contatori').toList() : sections;
 
   @override
   void initState() {
@@ -56,6 +71,18 @@ class _EditorPageState extends State<EditorPage> {
         _refresh();
       case 'preview':
         if (_error != null) setState(() => _error = null);
+      case 'elements':
+        setState(() {
+          _cfg = {..._cfg, 'mode': 'free', 'elements': msg['elements']};
+          _sel = (msg['sel'] as num?)?.toInt() ?? -1;
+          _section = 0;
+        });
+        _save();
+      case 'select':
+        setState(() {
+          _sel = (msg['sel'] as num?)?.toInt() ?? -1;
+          if (_sel >= 0) _section = 0;
+        });
       case 'export':
         _export?.complete(msg);
       case 'error':
@@ -69,20 +96,79 @@ class _EditorPageState extends State<EditorPage> {
 
   void _refresh() {
     if (!_ready) return;
-    _web.runJavaScript('window.__cfg = ${jsonEncode(jsonEncode(_cfg))}; preview(window.__cfg);');
+    final json = jsonEncode(jsonEncode(_cfg));
+    if (_free) {
+      _web.runJavaScript('window.__free = true; window.__sel = $_sel; window.__cfg = $json; edit(window.__cfg, $_sel);');
+    } else {
+      _web.runJavaScript('window.__free = false; window.__cfg = $json; preview(window.__cfg);');
+    }
   }
 
-  Future<void> _set(String path, String value) async {
-    setState(() => _cfg = writePath(_cfg, path, value));
-    _refresh();
+  Future<void> _save() async {
     final p = await SharedPreferences.getInstance();
     await p.setString('ultimo_quadrante', jsonEncode(_cfg));
   }
 
-  void _applyPreset(Map<String, dynamic> preset) {
-    setState(() => _cfg = deepCopy(preset));
+  Future<void> _set(String path, String value) async {
+    setState(() {
+      _cfg = writePath(_cfg, path, value);
+      if (!_free && (path.startsWith('indices') || path.startsWith('slots') || path.startsWith('subs'))) _guidedDirty = true;
+    });
     _refresh();
-    SharedPreferences.getInstance().then((p) => p.setString('ultimo_quadrante', jsonEncode(_cfg)));
+    await _save();
+  }
+
+  void _applyPreset(Map<String, dynamic> preset) {
+    setState(() {
+      _cfg = deepCopy(preset);
+      _sel = -1;
+      _guidedDirty = true;
+    });
+    _refresh();
+    _save();
+  }
+
+  void _setMode(bool free) {
+    if (free == _free) return;
+    setState(() {
+      _cfg = Map<String, dynamic>.from(_cfg)..['mode'] = free ? 'free' : 'guided';
+      // la libera riparte dalla guidata se non ci sono elementi o se nel frattempo è cambiata
+      if (free && (_guidedDirty || (_cfg['elements'] as List?)?.isEmpty != false)) _cfg.remove('elements');
+      if (free) _guidedDirty = false;
+      _sel = -1;
+      _section = 0;
+    });
+    _refresh();
+    _save();
+  }
+
+  void _onElements(List<Map<String, dynamic>> els, int sel) {
+    setState(() {
+      _cfg = {..._cfg, 'mode': 'free', 'elements': els};
+      _sel = sel;
+    });
+    _refresh();
+    _save();
+  }
+
+  Future<void> _restartFromGuided() async {
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: const Text('Ricominciare?'),
+        content: const Text('Gli elementi spostati a mano vengono sostituiti da quelli della modalità guidata.'),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Annulla')),
+          FilledButton(onPressed: () => Navigator.pop(ctx, true), child: const Text('Ricomincia')),
+        ],
+      ),
+    );
+    if (ok != true) return;
+    setState(() {
+      _cfg = Map<String, dynamic>.from(_cfg)..remove('elements');
+      _sel = -1;
+    });
+    _refresh();
   }
 
   // ---------------- creazione ----------------
@@ -172,11 +258,17 @@ class _EditorPageState extends State<EditorPage> {
   // ---------------- interfaccia ----------------
   @override
   Widget build(BuildContext context) {
-    final sec = sections[_section];
+    final secs = _sections;
+    // in modalità libera la prima scheda è "Elementi"
+    final tabs = _free ? ['Elementi', ...secs.map((s) => s.title)] : secs.map((s) => s.title).toList();
+    final icons = _free ? [Icons.open_with, ...secs.map((s) => s.icon)] : secs.map((s) => s.icon).toList();
+    final idx = _section.clamp(0, tabs.length - 1);
+    final Section? sec = _free ? (idx == 0 ? null : secs[idx - 1]) : secs[idx];
     return Scaffold(
       appBar: AppBar(
         title: const Text('D. Face Studio'),
         actions: [
+          if (!_free)
           PopupMenuButton<String>(
             icon: const Icon(Icons.auto_awesome),
             tooltip: 'Modelli di partenza',
@@ -184,12 +276,29 @@ class _EditorPageState extends State<EditorPage> {
             itemBuilder: (_) => [for (final k in presets.keys) PopupMenuItem(value: k, child: Text(k))],
           ),
         ],
+        bottom: PreferredSize(
+          preferredSize: const Size.fromHeight(52),
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
+            child: SegmentedButton<bool>(
+              segments: const [
+                ButtonSegment(value: false, icon: Icon(Icons.tune), label: Text('Guidata')),
+                ButtonSegment(value: true, icon: Icon(Icons.pan_tool_alt), label: Text('Libera')),
+              ],
+              selected: {_free},
+              onSelectionChanged: (v) => _setMode(v.first),
+            ),
+          ),
+        ),
       ),
       body: Column(children: [
         AspectRatio(
-          aspectRatio: 1.25,
+          aspectRatio: _free ? 1.05 : 1.25,
           child: Stack(children: [
-            WebViewWidget(controller: _web),
+            WebViewWidget(
+              controller: _web,
+              gestureRecognizers: {Factory<OneSequenceGestureRecognizer>(() => EagerGestureRecognizer())},
+            ),
             if (_error != null)
               Positioned(
                 left: 8,
@@ -205,12 +314,12 @@ class _EditorPageState extends State<EditorPage> {
           child: ListView.separated(
             scrollDirection: Axis.horizontal,
             padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
-            itemCount: sections.length,
+            itemCount: tabs.length,
             separatorBuilder: (_, __) => const SizedBox(width: 8),
             itemBuilder: (_, i) => ChoiceChip(
-              avatar: Icon(sections[i].icon, size: 18),
-              label: Text(sections[i].title),
-              selected: i == _section,
+              avatar: Icon(icons[i], size: 18),
+              label: Text(tabs[i]),
+              selected: i == idx,
               onSelected: (_) => setState(() => _section = i),
             ),
           ),
@@ -219,6 +328,19 @@ class _EditorPageState extends State<EditorPage> {
           child: ListView(
             padding: const EdgeInsets.fromLTRB(16, 4, 16, 16),
             children: [
+              if (sec == null)
+                FreePanel(
+                  config: _cfg,
+                  selected: _sel,
+                  showHands: _showHands,
+                  onElements: _onElements,
+                  onShowHands: (v) {
+                    setState(() => _showHands = v);
+                    _web.runJavaScript('showHands(${v ? 'true' : 'false'});');
+                  },
+                  onRestart: _restartFromGuided,
+                ),
+              if (sec != null)
               for (final g in sec.groups) ...[
                 Padding(
                   padding: const EdgeInsets.only(top: 10, bottom: 6),

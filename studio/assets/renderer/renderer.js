@@ -60,14 +60,19 @@
   function makeCanvas(px, scale) {
     const cv = document.createElement('canvas'); cv.width = cv.height = px;
     const ctx = cv.getContext('2d'); ctx.imageSmoothingQuality = 'high';
-    const k = px / S * (scale || 1);
-    // le ombre del canvas non seguono la scala: le adeguo alla risoluzione
-    for (const prop of ['shadowBlur', 'shadowOffsetX', 'shadowOffsetY']) {
-      const d = Object.getOwnPropertyDescriptor(CanvasRenderingContext2D.prototype, prop);
-      Object.defineProperty(ctx, prop, { configurable: true, set(v) { d.set.call(ctx, v * k); }, get() { return d.get.call(ctx) / k; } });
+    wrapShadows(ctx, px / S * (scale || 1));
+    return { cv, ctx };
+  }
+  // le ombre del canvas non seguono la scala: le adeguo alla risoluzione (fattore ctx.__k)
+  function wrapShadows(ctx, k) {
+    if (!ctx.__wrapped) {
+      for (const prop of ['shadowBlur', 'shadowOffsetX', 'shadowOffsetY']) {
+        const d = Object.getOwnPropertyDescriptor(CanvasRenderingContext2D.prototype, prop);
+        Object.defineProperty(ctx, prop, { configurable: true, set(v) { d.set.call(ctx, v * ctx.__k); }, get() { return d.get.call(ctx) / ctx.__k; } });
+      }
+      ctx.__wrapped = true;
     }
     ctx.__k = k;
-    return { cv, ctx };
   }
 
   // ---------- primitive ----------
@@ -115,17 +120,13 @@
     return kind === 'metal' ? metal().lin[2] : kind === 'black' ? '#111214' : kind === 'lume' ? '#f4f2ea' : '#16326b';
   }
 
-  // ---------- slot: posizioni e scale dei contatori ----------
-  // posizione del centro per ogni slot, in spazio base
-  function slotGeom(slot, type) {
-    const fan = cfg.subs.style === 'fan' && (slot === 'left' || slot === 'right') && type !== 'date';
-    if (slot === 'top') return type === 'moon' ? { kind: 'moon', cx: C, cy: C - 68 } : { kind: 'round', cx: C, cy: C - 84, r: 44 };
-    if (slot === 'bottom') return { kind: 'round', cx: C, cy: C + 84, r: 46 };
-    const sgn = slot === 'left' ? -1 : 1;
-    if (fan) return { kind: 'fan', cx: C + sgn * 90, cy: C, r: 60, a0: slot === 'left' ? 318 : 42, a1: slot === 'left' ? 222 : 138 };
-    return { kind: 'round', cx: C + sgn * 84, cy: C, r: 44 };
-  }
-  // scala e valore per ogni tipo di dato
+  // ---------- elementi ----------
+  // Il quadrante è fatto di elementi posizionabili (coordinate nello spazio base, prima dello zoom):
+  //   marker  {t, style, color, label, x, y, s, r}   un indice delle ore
+  //   counter {t, data, shape: 'round'|'fan', flip, x, y, s, r}
+  //   moon    {t, x, y, s}
+  //   text    {t, text, font, color, x, y, s, r}
+  // Nella modalità guidata gli elementi si ricavano dalle scelte; nella libera li sposta l'utente.
   const DAYS = ['L', 'M', 'M', 'G', 'V', 'S', 'D'];
   function dataSpec(type) {
     switch (type) {
@@ -136,20 +137,56 @@
       default: return null;
     }
   }
-  function activeSlots() {
-    const out = [];
+  const ROMAN = ['XII', 'I', 'II', 'III', 'IIII', 'V', 'VI', 'VII', 'VIII', 'IX', 'X', 'XI'];
+  const COUNTER_NAMES = ['s_top', 's_left', 's_right', 's_bottom'];
+  const MAX_COUNTERS = COUNTER_NAMES.length;
+  function polar(r, a) { return [C + r * Math.sin(rad(a)), C - r * Math.cos(rad(a))]; }
+  function guidedElements() {
+    const slots = cfg.slots || {}, occ = new Set(), others = [];
     for (const slot of ['top', 'left', 'right', 'bottom']) {
-      const t = cfg.slots[slot];
+      const t = slots[slot];
       if (!t || t === 'none') continue;
-      if (t === 'moon' && slot !== 'top') continue;
-      out.push({ slot, type: t, g: slotGeom(slot, t) });
+      if (t === 'moon') { if (slot === 'top') { others.push({ t: 'moon', x: C, y: C - 68, s: 1, r: 0 }); occ.add(0); } continue; }
+      occ.add({ top: 0, right: 3, bottom: 6, left: 9 }[slot]);
+      const fan = cfg.subs.style === 'fan' && (slot === 'left' || slot === 'right') && t !== 'date';
+      if (slot === 'top') others.push({ t: 'counter', data: t, shape: 'round', x: C, y: C - 84, s: 44 / 46, r: 0 });
+      else if (slot === 'bottom') others.push({ t: 'counter', data: t, shape: 'round', x: C, y: C + 84, s: 1, r: 0 });
+      else {
+        const sg = slot === 'left' ? -1 : 1;
+        if (fan) others.push({ t: 'counter', data: t, shape: 'fan', flip: slot === 'left', x: C + sg * 90, y: C, s: 1, r: 0 });
+        else others.push({ t: 'counter', data: t, shape: 'round', x: C + sg * 84, y: C, s: 44 / 46, r: 0 });
+      }
     }
-    return out;
+    const st = cfg.indices.style, color = cfg.indices.color, marks = [];
+    if (st !== 'none') {
+      for (let h = 0; h < 12; h++) {
+        if (occ.has(h)) continue;
+        const a = h * 30;
+        const m = (style, r0, rot, label) => { const [px, py] = polar(r0, a); marks.push({ t: 'marker', style, color, label, x: px, y: py, s: 1, r: rot }); };
+        if (st === 'baton') m('baton', 140, a);
+        else if (st === 'dots') { if (h === 0) m('double', 141, 0); else m('dot', 145, a); }
+        else if (st === 'arabic') m('arabic', 139, 0, String(h === 0 ? 12 : h));
+        else if (st === 'roman') m('roman', 139, 0, ROMAN[h]);
+        else if (st === 'pilot') { if (h === 0) m('triangle', 143, 0); else m('arabic', 139, 0, String(h)); }
+        else m(st, 141, a);
+      }
+    }
+    return [...marks, ...others];
   }
-  function occupiedHours() {
-    const occ = new Set();
-    for (const s of activeSlots()) occ.add({ top: 0, right: 3, bottom: 6, left: 9 }[s.slot]);
-    return occ;
+  function elements() { return cfg.mode === 'free' && Array.isArray(cfg.elements) ? cfg.elements : guidedElements(); }
+  function withElement(e, fn) {
+    x.save(); x.translate(e.x, e.y);
+    if (e.t !== 'moon' && e.r) x.rotate(rad(e.r));
+    const k = e.s || 1; x.scale(k, k);
+    fn(); x.restore();
+  }
+  // raggio "toccabile" di un elemento, a scala 1
+  function hitR(e) {
+    if (e.t === 'marker') return 24;
+    if (e.t === 'counter') return e.shape === 'fan' ? 80 : 54;
+    if (e.t === 'moon') return 64;
+    if (e.t === 'text') return Math.max(22, String(e.text || 'Testo').length * 7);
+    return 24;
   }
 
   // ---------- ghiera ----------
@@ -253,11 +290,10 @@
     x.restore();
   }
 
-  // ---------- indici ----------
-  function indexBaton(angle, kind) {
-    x.save(); x.translate(C, C); x.rotate(rad(angle));
-    const w = 12, top = -DIAL_R + 21, h = 36;
-    const half = (s) => { x.beginPath(); x.moveTo(0, top); x.lineTo(s * w / 2, top); x.lineTo(s * (w / 2 - 1.6), top + h); x.lineTo(0, top + h); x.closePath(); };
+  // ---------- indici (disegnati attorno al proprio centro, "in alto" = verso le 12) ----------
+  function batonLocal(kind) {
+    const w = 12, top = -18, h = 36;
+    const half = (sd) => { x.beginPath(); x.moveTo(0, top); x.lineTo(sd * w / 2, top); x.lineTo(sd * (w / 2 - 1.6), top + h); x.lineTo(0, top + h); x.closePath(); };
     const shape = () => { x.beginPath(); x.moveTo(-w / 2, top); x.lineTo(w / 2, top); x.lineTo(w / 2 - 1.6, top + h); x.lineTo(-w / 2 + 1.6, top + h); x.closePath(); };
     sh(4, 2, 3, .5); shape(); x.fillStyle = materialFlat(kind); x.fill(); nosh();
     if (kind === 'lume') {
@@ -272,44 +308,36 @@
     }
     if (kind !== 'lume') { x.fillStyle = 'rgba(240,245,255,.8)'; x.fillRect(-.4, top + 1, .8, h - 2); }
     shape(); x.lineWidth = 1; x.strokeStyle = metalLin(-w / 2, top, w / 2, top + h); x.stroke();
-    x.restore();
   }
-  function indexDot(angle, kind) {
-    const r0 = DIAL_R - 34, px = C + r0 * Math.sin(rad(angle)), py = C - r0 * Math.cos(rad(angle));
-    sh(4, 2, 3, .5); disc(px, py, 8, metalLin(px - 8, py - 8, px + 8, py + 8)); nosh();
-    disc(px, py, 5.8, kind === 'metal' ? metalLin(px + 6, py + 6, px - 6, py - 6) : kind === 'lume' ? '#f7f5ec' : x.createRadialGradient(px - 2, py - 2, .5, px, py, 6));
-    if (kind !== 'metal' && kind !== 'lume') {
-      const g = x.createRadialGradient(px - 2, py - 2, .5, px, py, 6);
-      if (kind === 'black') { g.addColorStop(0, '#6a6f78'); g.addColorStop(1, '#0a0b0d'); } else { g.addColorStop(0, '#a9c6ff'); g.addColorStop(.5, '#2a5fd0'); g.addColorStop(1, '#0c2560'); }
-      disc(px, py, 5.8, g);
-    }
+  function dotLocal(kind) {
+    sh(4, 2, 3, .5); disc(0, 0, 8, metalLin(-8, -8, 8, 8)); nosh();
+    if (kind === 'metal') { disc(0, 0, 5.8, metalLin(6, 6, -6, -6)); return; }
+    if (kind === 'lume') { disc(0, 0, 5.8, '#f7f5ec'); return; }
+    const g = x.createRadialGradient(-2, -2, .5, 0, 0, 6);
+    if (kind === 'black') { g.addColorStop(0, '#6a6f78'); g.addColorStop(1, '#0a0b0d'); } else { g.addColorStop(0, '#a9c6ff'); g.addColorStop(.5, '#2a5fd0'); g.addColorStop(1, '#0c2560'); }
+    disc(0, 0, 5.8, g);
   }
-  function numeral(txt, angle, serif, kind) {
-    const r0 = DIAL_R - 40, px = C + r0 * Math.sin(rad(angle)), py = C - r0 * Math.cos(rad(angle));
+  function numeralLocal(txt, serif, kind) {
     x.save(); x.textAlign = 'center'; x.textBaseline = 'middle';
     x.font = serif ? `600 30px ${SERIF}` : `800 32px ${FONT}`;
     sh(3, 1.5, 2.5, .45);
-    x.fillStyle = kind === 'metal' ? metalLin(px, py - 16, px, py + 16) : kind === 'black' ? '#111214' : kind === 'lume' ? '#f4f2ea' : material('blued', 0, py - 16, 0, py + 16, -1);
-    x.fillText(txt, px, py); nosh();
-    x.lineWidth = .8; x.strokeStyle = kind === 'lume' ? metalLin(px - 15, py - 15, px + 15, py + 15) : 'rgba(255,255,255,.35)';
-    x.strokeText(txt, px, py);
+    x.fillStyle = kind === 'metal' ? metalLin(0, -16, 0, 16) : kind === 'black' ? '#111214' : kind === 'lume' ? '#f4f2ea' : material('blued', 0, -16, 0, 16, -1);
+    x.fillText(txt, 0, 0); nosh();
+    x.lineWidth = .8; x.strokeStyle = kind === 'lume' ? metalLin(-15, -15, 15, 15) : 'rgba(255,255,255,.35)';
+    x.strokeText(txt, 0, 0);
     x.restore();
   }
-  function pilotTriangle(kind) {
-    const top = -DIAL_R + 20, h = 30, w = 26;
-    x.save(); x.translate(C, C);
+  function triangleLocal(kind) {
+    const top = -15, h = 30, w = 26;
     const tri = () => { x.beginPath(); x.moveTo(-w / 2, top); x.lineTo(w / 2, top); x.lineTo(0, top + h); x.closePath(); };
     sh(4, 2, 3, .5); tri(); x.fillStyle = materialFlat(kind === 'lume' ? 'black' : kind); x.fill(); nosh();
     tri(); x.fillStyle = kind === 'lume' ? '#f4f2ea' : kind === 'metal' ? metalLin(-w / 2, top, w / 2, top + h) : material(kind, 0, top, 0, top + h, -1); x.fill();
     tri(); x.lineWidth = 1; x.strokeStyle = metalLin(-w / 2, top, w / 2, top + h); x.stroke();
-    disc(-8, top - 6 + 2, 2.6, INK); disc(8, top - 6 + 2, 2.6, INK);
-    x.restore();
+    disc(-8, top - 4, 2.6, INK); disc(8, top - 4, 2.6, INK);
   }
-  const ROMAN = ['XII', 'I', 'II', 'III', 'IIII', 'V', 'VI', 'VII', 'VIII', 'IX', 'X', 'XI'];
-  // indici sagomati: arrow (freccia), trapezio, doppia barra, diamante
-  function indexShape(angle, kind, shape) {
-    x.save(); x.translate(C, C); x.rotate(rad(angle));
-    const top = -DIAL_R + 21;
+  // indici sagomati: frecce, trapezi, losanghe, doppie barre
+  function shapeLocal(kind, shape) {
+    const top = -17;
     const path = () => {
       x.beginPath();
       if (shape === 'arrowhead') { x.moveTo(0, top + 30); x.lineTo(-8, top); x.lineTo(8, top); }
@@ -322,21 +350,31 @@
     path(); x.fillStyle = kind === 'metal' ? metalLin(-8, top, 8, top + 34) : kind === 'lume' ? '#f4f2ea' : material(kind, 0, top, 0, top + 34, -1); x.fill();
     if (kind !== 'lume') { x.save(); path(); x.clip(); x.fillStyle = 'rgba(0,0,0,.25)'; x.fillRect(0, top, 10, 40); x.restore(); }
     path(); x.lineWidth = 1; x.strokeStyle = metalLin(-8, top, 8, top + 34); x.stroke();
-    x.restore();
   }
-  function indices() {
-    const st = cfg.indices.style, kind = cfg.indices.color; if (st === 'none') return;
-    const occ = occupiedHours();
-    for (let h = 0; h < 12; h++) {
-      if (occ.has(h)) continue;
-      const a = h * 30;
-      if (st === 'baton') indexBaton(a, kind);
-      else if (st === 'dots') { if (h === 0) { indexBaton(-4, kind); indexBaton(4, kind); } else indexDot(a, kind); }
-      else if (st === 'arabic') numeral(String(h === 0 ? 12 : h), a, false, kind);
-      else if (st === 'roman') numeral(ROMAN[h], a, true, kind);
-      else if (['arrowhead', 'trapeze', 'diamond', 'double'].includes(st)) indexShape(a, kind, st);
-      else if (st === 'pilot') { if (h === 0) pilotTriangle(kind); else numeral(String(h), a, false, kind); }
+  function markerLocal(e) {
+    const kind = e.color || 'blued';
+    switch (e.style) {
+      case 'baton': batonLocal(kind); break;
+      case 'dot': dotLocal(kind); break;
+      case 'arabic': numeralLocal(e.label || '12', false, kind); break;
+      case 'roman': numeralLocal(e.label || 'XII', true, kind); break;
+      case 'triangle': triangleLocal(kind); break;
+      default: shapeLocal(kind, e.style);
     }
+  }
+  // ---------- testi ----------
+  function textLocal(e) {
+    const size = 20, c = e.color || 'ink', t = String(e.text || 'Testo');
+    x.save(); x.textAlign = 'center'; x.textBaseline = 'middle';
+    x.font = e.font === 'serif' ? `600 ${size}px ${SERIF}` : e.font === 'italic' ? `italic 500 ${size}px ${SERIF}` : e.font === 'light' ? `400 ${size}px ${FONT}` : `800 ${size}px ${FONT}`;
+    x.letterSpacing = (!e.font || e.font === 'sans' || e.font === 'light') ? '2px' : '0px';
+    let fill;
+    if (c === 'gold') { fill = x.createLinearGradient(0, -size / 2, 0, size / 2); fill.addColorStop(0, '#fff3c8'); fill.addColorStop(.5, '#d9ad4f'); fill.addColorStop(1, '#8a6418'); }
+    else if (c === 'metal') fill = metalLin(0, -size / 2, 0, size / 2);
+    else fill = { white: '#f6f7fa', red: '#c62f3a', blue: '#16326b', black: '#111214' }[c] || INK;
+    sh(2, .8, 1.2, .35); x.fillStyle = fill; x.fillText(t, 0, 0); nosh();
+    x.letterSpacing = '0px';
+    x.restore();
   }
 
   // ---------- contatori ----------
@@ -425,9 +463,9 @@
     x.beginPath(); x.moveTo(cx - W, cy); x.arc(cx, cy, W, Math.PI, 0);
     x.arc(cx + W / 2, cy, W / 2, 0, Math.PI, true); x.arc(cx - W / 2, cy, W / 2, 0, Math.PI, true); x.closePath();
   }
-  function moonFrame(g) {
+  function moonFrame(g, noCut) {
     const { cx, cy } = g, W = 58;
-    x.save(); x.globalCompositeOperation = 'destination-out'; x.fillStyle = '#000'; moonAperture(g); x.fill(); x.restore();
+    if (!noCut) { x.save(); x.globalCompositeOperation = 'destination-out'; x.fillStyle = '#000'; moonAperture(g); x.fill(); x.restore(); }
     x.save(); moonAperture(g); x.clip();
     const ins = x.createLinearGradient(cx, cy - W, cx, cy); ins.addColorStop(0, 'rgba(0,0,0,.55)'); ins.addColorStop(.28, 'rgba(0,0,0,0)');
     x.fillStyle = ins; x.fillRect(cx - W, cy - W, 2 * W, W);
@@ -466,13 +504,34 @@
       disc(mx - 7, my - 8, 8, spec);
     });
   }
-  function counters() {
-    for (const s of activeSlots()) {
-      if (s.g.kind === 'moon') continue;
-      const spec = dataSpec(s.type); if (!spec) continue;
-      if (s.g.kind === 'fan') fanCounter(s.g, spec, s.type); else roundCounter(s.g, spec);
+  function fanGeom(e) { return e.flip ? { cx: 0, cy: 0, r: 60, a0: 318, a1: 222 } : { cx: 0, cy: 0, r: 60, a0: 42, a1: 138 }; }
+  function counterStatic(e) {
+    const spec = dataSpec(e.data); if (!spec) return;
+    if (e.shape === 'fan') fanCounter(fanGeom(e), spec, e.data); else roundCounter({ cx: 0, cy: 0, r: 46 }, spec);
+  }
+  // angolo della lancetta: a0 + span * valore (0..1), già comprensivo della rotazione dell'elemento
+  function counterHandSpec(e) {
+    const spec = dataSpec(e.data), rot = e.r || 0;
+    if (e.shape === 'fan') {
+      const g = fanGeom(e), day = e.data === 'day';
+      return { a0: g.a0 + rot, span: g.a1 - g.a0, norm: day ? spec.normFan : spec.norm, prev: day ? spec.prevFan : spec.prev, len: 60, kind: 'fan' };
     }
-    for (const s of activeSlots()) if (s.g.kind === 'moon') moonFrame(s.g);
+    const span = spec.roundSpan;
+    return { a0: (span === 360 ? 0 : -span / 2) + rot, span, norm: spec.norm, prev: spec.prev, len: 42, kind: 'round' };
+  }
+  function counterHand(e, hs) {
+    x.save(); x.translate(e.x, e.y); const k = e.s || 1; x.scale(k, k);
+    smallHand({ cx: 0, cy: 0, kind: hs.kind }, hs.len);
+    x.restore();
+  }
+  function handCounters(els) { return els.filter(e => e.t === 'counter' && dataSpec(e.data)).slice(0, MAX_COUNTERS); }
+  function elementsStatic(els) {
+    for (const e of els) {
+      if (e.t === 'moon') continue;
+      withElement(e, () => { if (e.t === 'marker') markerLocal(e); else if (e.t === 'counter') counterStatic(e); else if (e.t === 'text') textLocal(e); });
+    }
+    const moon = els.find(e => e.t === 'moon');
+    if (moon) withElement(moon, () => moonFrame({ cx: 0, cy: 0 }));
   }
 
   // ---------- lancette ----------
@@ -595,22 +654,14 @@
   const HOUR = { len: 106, w: 10 }, MIN = { len: 156, w: 8 };
   // ogni livello: come disegnarlo, dove ruota, con quale espressione, cosa fa a schermo sempre acceso
   function layerList() {
-    const L = [];
-    const moon = activeSlots().find(s => s.g.kind === 'moon');
-    if (moon) L.push({ name: 'disc', draw: () => moonDisc(moon.g), pivot: [moon.g.cx, moon.g.cy + 8], moon: true });
-    L.push({ name: 'bg', draw: () => { bezel(); dialBase(); track(); indices(); counters(); }, ambient: 'dim' });
-    for (const s of activeSlots()) {
-      if (s.g.kind === 'moon') continue;
-      const spec = dataSpec(s.type); if (!spec) continue;
-      const name = 's_' + s.slot;
-      if (s.g.kind === 'fan') {
-        const norm = s.type === 'day' ? spec.normFan : spec.norm, prev = s.type === 'day' ? spec.prevFan : spec.prev;
-        L.push({ name, draw: () => smallHand(s.g, s.g.r), pivot: [s.g.cx, s.g.cy], a0: s.g.a0, span: s.g.a1 - s.g.a0, norm, prev });
-      } else {
-        const span = spec.roundSpan, a0 = span === 360 ? 0 : -span / 2;
-        L.push({ name, draw: () => smallHand(s.g, s.g.r - 4), pivot: [s.g.cx, s.g.cy], a0, span, norm: spec.norm, prev: spec.prev });
-      }
-    }
+    const L = [], els = elements();
+    const moon = els.find(e => e.t === 'moon');
+    if (moon) L.push({ name: 'disc', draw: () => withElement(moon, () => moonDisc({ cx: 0, cy: 0 })), pivot: [moon.x, moon.y + 8 * (moon.s || 1)], moon: true });
+    L.push({ name: 'bg', draw: () => { bezel(); dialBase(); track(); elementsStatic(els); }, ambient: 'dim' });
+    handCounters(els).forEach((e, i) => {
+      const hs = counterHandSpec(e);
+      L.push({ name: COUNTER_NAMES[i], draw: () => counterHand(e, hs), pivot: [e.x, e.y], a0: hs.a0, span: hs.span, norm: hs.norm, prev: hs.prev });
+    });
     if (cfg.bezel.type === 'date') L.push({ name: 'date_h', draw: dateHand, pivot: [C, C], a0: 0, span: 360, norm: '([DAY] - 1) / 31', prev: 4 / 31 });
     return L;
   }
@@ -658,6 +709,7 @@
     return 0;
   }
   function renderPreview(config, target, opts) {
+    if (target === ED.cv) ED.active = false;
     setup(config);
     const px = target.width, ss = (opts && opts.ss) || 1;
     const out = target.getContext('2d'); out.clearRect(0, 0, px, px);
@@ -760,5 +812,163 @@
     return { xml: buildXml(parts, opts && opts.title), files };
   }
 
-  window.DFace = { DEFAULT, renderPreview, exportFace, merge };
+  // ---------- editor a tocco (modalità libera) ----------
+  // Un dito sposta l'elemento toccato; due dita lo ingrandiscono e lo ruotano.
+  // Le parti che non cambiano (quadrante, ghiera, lancette, vetro) sono in cache.
+  const ED = { active: false, cv: null, ctx: null, cfg: null, els: [], sel: -1, cb: null, key: '', base: null, hands: null, glass: null,
+    moon: null, ptrs: new Map(), drag: null, moved: false, raf: 0, showHands: true };
+  function handsLayer(px) {
+    const { cv: out } = makeCanvas(px, Z), o = out.getContext('2d');
+    const h = (PREVIEW.h % 12) * 30 + PREVIEW.m * .5, m = PREVIEW.m * 6 + PREVIEW.s * .1, sc = PREVIEW.s * 6, k = px / S;
+    const blit = (draw, angle, dx, dy) => {
+      const cv = renderLayer(draw, px);
+      o.save(); o.translate((C + (dx || 0)) * k, (C + (dy || 0)) * k); o.rotate(rad(angle)); o.translate(-C * k, -C * k); o.drawImage(cv, 0, 0); o.restore();
+    };
+    const hs = Object.fromEntries(HANDS.map(hd => [hd.name, hd]));
+    blit(hs.hour_sh.draw, h, 3, 5); blit(hs.hour.draw, h);
+    blit(hs.minute_sh.draw, m, 5, 8); blit(hs.minute.draw, m);
+    if (cfg.seconds.style !== 'none') { blit(hs.second_sh.draw, sc, 6, 11); blit(hs.second.draw, sc); }
+    return out;
+  }
+  function moonCache(px) {
+    const kk = px / S * Z * 2, n = Math.ceil(144 * kk);
+    const { cv, ctx } = makeCanvas(n, kk * S / n);
+    x = ctx; x.save(); x.scale(kk, kk); x.translate(72, 72); x.rotate(rad((PREVIEW.moon / 28 - .5) * 360)); x.translate(0, -8);
+    moonDisc({ cx: 0, cy: 0 }); x.restore();
+    return cv;
+  }
+  function edBaseKey(c) { return JSON.stringify([c.dial, c.bezel, c.track, c.metal, c.hands, c.seconds, c.subs, ED.cv.width]); }
+  function edLoad(config, canvas, cb, sel) {
+    ED.active = true; ED.cv = canvas; ED.cb = cb;
+    setup(config);
+    let generated = false;
+    if (!Array.isArray(cfg.elements) || !cfg.elements.length && config.mode !== 'free') { cfg.elements = guidedElements(); generated = true; }
+    cfg.mode = 'free';
+    ED.cfg = cfg; ED.els = cfg.elements;
+    if (typeof sel === 'number') ED.sel = sel;
+    if (ED.sel >= ED.els.length) ED.sel = -1;
+    ED.ctx = canvas.getContext('2d'); wrapShadows(ED.ctx, canvas.width / S * Z);
+    const key = edBaseKey(cfg);
+    if (key !== ED.key) {
+      const px = canvas.width;
+      ED.base = renderLayer(() => { bezel(); dialBase(); track(); }, px);
+      ED.hands = handsLayer(px);
+      ED.glass = renderLayer(glass, px);
+      ED.moon = moonCache(px);
+      ED.key = key;
+    }
+    edAttach();
+    edPaint();
+    if (generated) edNotify('elements');
+  }
+  function edTransform(ctx) {
+    const k = ED.cv.width / S;
+    ctx.setTransform(k, 0, 0, k, 0, 0); ctx.translate(C, C); ctx.scale(Z, Z); ctx.translate(-C, -C);
+  }
+  function edRequest() { if (!ED.raf) ED.raf = requestAnimationFrame(() => { ED.raf = 0; edPaint(); }); }
+  function edPaint() {
+    const ctx = ED.ctx, px = ED.cv.width;
+    x = ctx; cfg = ED.cfg;
+    ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.clearRect(0, 0, px, px);
+    ctx.fillStyle = '#000'; ctx.beginPath(); ctx.arc(px / 2, px / 2, px / 2, 0, 2 * Math.PI); ctx.fill();
+    ctx.drawImage(ED.base, 0, 0);
+    edTransform(ctx);
+    for (const e of ED.els) {
+      if (e.t === 'moon') continue;
+      withElement(e, () => { if (e.t === 'marker') markerLocal(e); else if (e.t === 'counter') counterStatic(e); else if (e.t === 'text') textLocal(e); });
+    }
+    const moon = ED.els.find(e => e.t === 'moon');
+    if (moon) withElement(moon, () => {
+      x.save(); moonAperture({ cx: 0, cy: 0 }); x.clip(); x.drawImage(ED.moon, -72, 8 - 72, 144, 144); x.restore();
+      moonFrame({ cx: 0, cy: 0 }, true);
+    });
+    for (const e of handCounters(ED.els)) {
+      const hs = counterHandSpec(e);
+      x.save(); x.translate(e.x, e.y); x.rotate(rad(hs.a0 + hs.span * hs.prev)); x.translate(-e.x, -e.y); counterHand(e, hs); x.restore();
+    }
+    if (cfg.bezel.type === 'date') { x.save(); x.translate(C, C); x.rotate(rad(4 / 31 * 360)); x.translate(-C, -C); dateHand(); x.restore(); }
+    ctx.setTransform(1, 0, 0, 1, 0, 0);
+    if (ED.showHands) { ctx.globalAlpha = .4; ctx.drawImage(ED.hands, 0, 0); ctx.globalAlpha = 1; }
+    ctx.drawImage(ED.glass, 0, 0);
+    const e = ED.els[ED.sel];
+    if (e) {
+      edTransform(ctx);
+      const r = hitR(e) * (e.s || 1);
+      ctx.save(); ctx.translate(e.x, e.y);
+      ctx.lineWidth = 2.2 / Z; ctx.strokeStyle = 'rgba(0,0,0,.55)'; ctx.beginPath(); ctx.arc(0, 0, r, 0, 2 * Math.PI); ctx.stroke();
+      ctx.setLineDash([7 / Z, 5 / Z]); ctx.lineWidth = 2 / Z; ctx.strokeStyle = '#f28c38'; ctx.stroke(); ctx.setLineDash([]);
+      if (e.t !== 'moon') { ctx.rotate(rad(e.r || 0)); ctx.beginPath(); ctx.moveTo(0, -r); ctx.lineTo(0, -r - 10 / Z); ctx.stroke(); ctx.beginPath(); ctx.arc(0, -r - 13 / Z, 4 / Z, 0, 2 * Math.PI); ctx.fillStyle = '#f28c38'; ctx.fill(); }
+      ctx.restore();
+      ctx.setTransform(1, 0, 0, 1, 0, 0);
+    }
+  }
+  function edNotify(type) {
+    if (!ED.cb) return;
+    const els = ED.els.map(e => { const o = { ...e }; for (const k of ['x', 'y']) o[k] = Math.round(o[k] * 10) / 10; o.s = Math.round((o.s || 1) * 1000) / 1000; o.r = Math.round((o.r || 0) * 10) / 10; return o; });
+    ED.cb({ type, elements: els, sel: ED.sel });
+  }
+  function edPoint(ev) {
+    const rect = ED.cv.getBoundingClientRect();
+    const sx = (ev.clientX - rect.left) / rect.width * S, sy = (ev.clientY - rect.top) / rect.height * S;
+    return [C + (sx - C) / Z, C + (sy - C) / Z];
+  }
+  function edHit(p) {
+    let best = -1, bestD = Infinity;
+    for (let i = ED.els.length - 1; i >= 0; i--) {
+      const e = ED.els[i], d = Math.hypot(p[0] - e.x, p[1] - e.y), r = hitR(e) * (e.s || 1);
+      // tra elementi sovrapposti vince quello col centro più vicino
+      if (d < r && d / r < bestD) { best = i; bestD = d / r; }
+    }
+    return best;
+  }
+  function pinchStart() {
+    const e = ED.els[ED.sel], [a, b] = [...ED.ptrs.values()];
+    ED.drag = { kind: 'pinch', d0: Math.hypot(b[0] - a[0], b[1] - a[1]) || 1, a0: Math.atan2(b[1] - a[1], b[0] - a[0]), s0: e.s || 1, r0: e.r || 0 };
+  }
+  function moveStart(p) { const e = ED.els[ED.sel]; ED.drag = { kind: 'move', dx: e.x - p[0], dy: e.y - p[1] }; }
+  function edAttach() {
+    const cv = ED.cv;
+    if (cv.__edAttached) return;
+    cv.__edAttached = true;
+    cv.style.touchAction = 'none';
+    cv.addEventListener('pointerdown', (ev) => {
+      if (!ED.active) return;
+      cv.setPointerCapture(ev.pointerId);
+      const p = edPoint(ev); ED.ptrs.set(ev.pointerId, p);
+      if (ED.ptrs.size === 1) {
+        const i = edHit(p);
+        if (i !== ED.sel) { ED.sel = i; edNotify('select'); }
+        if (i >= 0) moveStart(p); else ED.drag = null;
+      } else if (ED.ptrs.size === 2 && ED.sel >= 0) pinchStart();
+      edRequest();
+    });
+    cv.addEventListener('pointermove', (ev) => {
+      if (!ED.active || !ED.ptrs.has(ev.pointerId)) return;
+      const p = edPoint(ev); ED.ptrs.set(ev.pointerId, p);
+      const e = ED.els[ED.sel]; if (!e || !ED.drag) return;
+      if (ED.drag.kind === 'move' && ED.ptrs.size === 1) {
+        e.x = Math.max(0, Math.min(S, p[0] + ED.drag.dx)); e.y = Math.max(0, Math.min(S, p[1] + ED.drag.dy));
+      } else if (ED.drag.kind === 'pinch' && ED.ptrs.size >= 2) {
+        const [a, b] = [...ED.ptrs.values()];
+        e.s = Math.max(.3, Math.min(3, ED.drag.s0 * Math.hypot(b[0] - a[0], b[1] - a[1]) / ED.drag.d0));
+        if (e.t !== 'moon') { let r = ED.drag.r0 + (Math.atan2(b[1] - a[1], b[0] - a[0]) - ED.drag.a0) * 180 / Math.PI; r = ((r + 540) % 360) - 180; e.r = r; }
+      } else return;
+      ED.moved = true; edRequest();
+    });
+    const up = (ev) => {
+      if (!ED.ptrs.has(ev.pointerId)) return;
+      ED.ptrs.delete(ev.pointerId);
+      if (ED.ptrs.size === 1 && ED.sel >= 0) moveStart([...ED.ptrs.values()][0]);
+      if (ED.ptrs.size === 0) { ED.drag = null; if (ED.moved) edNotify('elements'); ED.moved = false; }
+    };
+    cv.addEventListener('pointerup', up); cv.addEventListener('pointercancel', up);
+  }
+  const editor = {
+    load: edLoad,
+    stop() { ED.active = false; ED.ptrs.clear(); ED.drag = null; },
+    showHands(v) { ED.showHands = !!v; if (ED.active) edRequest(); },
+    guidedElements(config) { setup(config); return guidedElements(); },
+  };
+
+  window.DFace = { DEFAULT, renderPreview, exportFace, merge, editor };
 })();
